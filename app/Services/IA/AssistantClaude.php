@@ -165,14 +165,6 @@ class AssistantClaude implements AssistantIA
 
         $utilisateur = $this->contexteProspection($contact, $p, $angle, $cat);
 
-        // Instagram, LinkedIn ou téléphone : on prépare aussi le script d'un vocal.
-        $canaux = array_keys($contact->canauxVocal());
-        if ($canaux !== []) {
-            $systeme .= "\n".self::CONSIGNE_VOCAL;
-            $utilisateur .= "\n\n### Message vocal\nCanaux où Laurence peut laisser le vocal : "
-                .implode(', ', $canaux).'. Écris le script pour le premier canal de la liste.';
-        }
-
         $texte = $this->envoyer($p, $systeme, $utilisateur, 8000);
         $json = $this->decoderJson($texte);
 
@@ -184,43 +176,72 @@ class AssistantClaude implements AssistantIA
                 ? (string) $json['corps']
                 : 'Le brouillon n’a pas pu être généré entièrement. Clique à nouveau sur « Rédiger ».',
             modele: $this->modele($p),
-            vocal: $canaux !== [] && filled($json['vocal'] ?? null) ? trim((string) $json['vocal']) : null,
         );
     }
 
-    /**
-     * Consigne du script de vocal (Instagram, LinkedIn, WhatsApp) : ~30 secondes,
-     * écrit pour être dit, avec la structure de Laurence.
-     */
-    private const CONSIGNE_VOCAL = <<<'TXT'
-        En plus, ajoute au JSON une clé "vocal" : le SCRIPT d'un message vocal d'environ
-        30 secondes (70 à 85 mots, pas plus) que Laurence enregistrera elle-même et laissera
-        sur le canal indiqué. Il est écrit pour être DIT, pas lu : phrases courtes, mots
-        simples, vouvoiement, ton chaleureux et naturel, comme si elle parlait à quelqu'un
-        qu'elle apprécie. Une phrase par ligne, sans titres, sans minutage, sans crochets,
-        sans émoji, sans lien ni adresse web (on ne clique pas dans un vocal), sans prix.
-        Suis ces quatre temps :
-        1. Accroche (≈ 5 s) : « Bonjour [prénom], c'est Laurence, de Prana Vidya. » puis
-           pourquoi un vocal : plus simple et plus humain qu'un long message écrit. Pas de
-           « je me permets » ni d'excuse.
-        2. Le lien avec la personne (≈ 10 s) : UN détail précis et vrai tiré du contexte
-           (fait observé, discipline, métier, publication, canal où on l'a vue). Si elle
-           accompagne les autres (soin, écoute, enseignement, RH, management) : quand on
-           donne beaucoup aux autres, on a besoin d'un moment pour se recentrer. Si elle
-           s'intéresse déjà au bien-être ou au yoga : pars de cet intérêt. N'invente rien :
-           sans détail précis, reste général et sincère.
-        3. La proposition (≈ 10 s) : l'offre du contexte, avec sa date et son lieu SEULEMENT
-           s'ils y figurent, et le bénéfice concret (ex. repartir avec une routine simple de
-           quelques minutes à refaire chez soi, sans prérequis). Aucune promesse de soin,
-           de guérison ni de résultat sur la santé.
-        4. L'appel à l'action doux (≈ 5 s) : une seule question facile, par exemple
-           « Si ça vous parle, répondez-moi simplement "oui" et je vous envoie le programme. »,
-           puis une porte de sortie légère (« et si ce n'est pas le moment, aucun souci ») et
-           « Belle journée ! ».
-        Le canal compte : sur LinkedIn, ton un peu plus professionnel ; sur Instagram ou
-        WhatsApp, plus spontané. Si le prénom est inconnu, commence par « Bonjour, c'est
-        Laurence ».
-        TXT;
+    public function redigerVocalRelance(Contact $contact): string
+    {
+        $p = Parametre::instance();
+
+        $contact->loadMissing('emails');
+        $dernierEnvoye = $contact->emails
+            ->filter(fn ($m) => ! $m->estEntrant())
+            ->sortByDesc('date_email')
+            ->first();
+
+        if (! $dernierEnvoye) {
+            throw new RuntimeException('Aucun e-mail envoyé à ce contact : il n’y a rien à relancer.');
+        }
+
+        $canaux = array_keys($contact->canauxVocal());
+
+        $systeme = <<<'TXT'
+            Tu es l'assistant de Laurence (« Prana Vidya » : yoga, aura et chakras ; et création de
+            sites WordPress). Elle a envoyé un e-mail à ce contact, resté SANS RÉPONSE. Écris le
+            SCRIPT d'un message vocal de RELANCE d'environ 30 secondes (70 à 85 mots, pas plus),
+            en français, qu'elle enregistrera elle-même et laissera sur le canal indiqué.
+            Lis d'abord le fil ci-dessous, surtout le DERNIER mail ENVOYÉ : c'est lui que tu relances.
+            Le script est écrit pour être DIT, pas lu : phrases courtes, mots simples, vouvoiement
+            (sauf si le fil tutoie), ton chaleureux et naturel. Une phrase par ligne, sans titres,
+            sans minutage, sans crochets, sans émoji, sans lien ni adresse web, sans prix.
+            Suis ces quatre temps :
+            1. Accroche (≈ 5 s) : « Bonjour [prénom], c'est Laurence, de Prana Vidya. » (ou de son
+               activité web si le mail portait sur un site), et pourquoi un vocal : plus simple et
+               plus humain qu'un message écrit. Pas de « je me permets » ni d'excuse.
+            2. Le rappel du mail (≈ 10 s) : dis que tu lui as écrit il y a quelques jours (ou
+               semaines, selon la date) au sujet de [ce que proposait le mail, en une phrase], sans
+               reproche ni culpabilisation (ex. « je sais que les boîtes mail débordent vite »).
+               Reprends UN détail précis et vrai du mail ou du contact pour montrer que ce n'est
+               pas un message de masse.
+            3. La proposition (≈ 10 s) : redis en une phrase le bénéfice concret de ce qui était
+               proposé, avec la date ou le lieu SEULEMENT s'ils figurent dans le fil. Aucune promesse
+               de soin, de guérison ni de résultat sur la santé. N'invente rien.
+            4. L'appel à l'action doux (≈ 5 s) : une seule question facile (ex. « Si ça vous parle,
+               répondez-moi simplement "oui" et je vous renvoie les infos. »), puis une porte de
+               sortie légère (« et si ce n'est pas le moment, aucun souci, je ne vous embête plus »)
+               et « Belle journée ! ».
+            Le canal compte : sur LinkedIn, ton un peu plus professionnel ; sur Instagram ou
+            WhatsApp, plus spontané. Si le prénom est inconnu, commence par « Bonjour, c'est
+            Laurence ». Réponds UNIQUEMENT par le texte du script, sans guillemets ni commentaire.
+            TXT;
+
+        $lignes = ['### Contact', 'Nom : '.$contact->nomComplet()];
+        foreach (['prenom' => 'Prénom', 'fonction' => 'Fonction', 'discipline' => 'Discipline', 'fait_observe' => 'Fait observé', 'notes' => 'Notes internes'] as $champ => $libelle) {
+            if (filled($contact->{$champ})) {
+                $lignes[] = $libelle.' : '.$contact->{$champ};
+            }
+        }
+        $lignes[] = 'Canal du vocal : '.($canaux[0] ?? 'WhatsApp').($canaux !== [] ? ' (autres possibles : '.implode(', ', $canaux).')' : '');
+        $lignes[] = 'Date du dernier mail envoyé : '.($dernierEnvoye->date_email?->format('d/m/Y') ?? 'inconnue')
+            .' (aujourd\'hui : '.now()->format('d/m/Y').')';
+        $lignes[] = '';
+        $lignes[] = $this->transcription($contact);
+
+        $texte = trim($this->envoyer($p, $systeme, implode("\n", $lignes), 1200));
+
+        // Guillemets éventuels autour du script.
+        return trim((string) preg_replace('/^["«“]\s*|\s*["»”]$/u', '', $texte));
+    }
 
     public function redigerReponseTelegram(Contact $contact, string $echange): string
     {

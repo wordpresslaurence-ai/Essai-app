@@ -418,44 +418,37 @@ it('redemande avec plus de place quand le mail de prospection a été coupé', f
     Http::assertSent(fn ($req) => $req['max_tokens'] === 16000);
 });
 
-it('ajoute le script d’un vocal quand le contact a Instagram, LinkedIn ou un téléphone (API simulée)', function () {
-    Parametre::instance()->update(['anthropic_api_key' => 'sk-ant-test', 'pitch_prospection' => 'Journée aura et chakras en janvier.']);
+it('rédige le script d’un vocal de relance à partir du dernier mail envoyé (API simulée)', function () {
+    Parametre::instance()->update(['anthropic_api_key' => 'sk-ant-test']);
 
     Http::fake([
         'api.anthropic.com/*' => Http::response([
-            'content' => [[
-                'type' => 'text',
-                'text' => json_encode([
-                    'objet' => 'Une journée pour vous',
-                    'corps' => 'Bonjour Claire, … Laurence',
-                    'vocal' => "Bonjour Claire, c'est Laurence, de Prana Vidya.",
-                ]),
-            ]],
+            'content' => [['type' => 'text', 'text' => "« Bonjour Claire, c'est Laurence, de Prana Vidya. »"]],
         ], 200),
     ]);
 
     $contact = Contact::factory()->create(['prenom' => 'Claire', 'telephone' => null, 'linkedin' => null, 'instagram' => '@claire.yoga']);
-    $r = (new AssistantClaude())->redigerProspection($contact);
-
-    expect($r->vocal)->toBe("Bonjour Claire, c'est Laurence, de Prana Vidya.");
-    Http::assertSent(fn ($req) => str_contains($req['system'], '"vocal"')
-        && str_contains(json_encode($req['messages'], JSON_UNESCAPED_UNICODE), 'Canaux où Laurence peut laisser le vocal : Instagram'));
-});
-
-it('ne demande pas de vocal sans Instagram, LinkedIn ni téléphone', function () {
-    Parametre::instance()->update(['anthropic_api_key' => 'sk-ant-test', 'pitch_prospection' => 'Journée aura et chakras.']);
-
-    Http::fake([
-        'api.anthropic.com/*' => Http::response([
-            'content' => [['type' => 'text', 'text' => json_encode(['objet' => 'O', 'corps' => 'C', 'vocal' => 'V'])]],
-        ], 200),
+    App\Models\Email::create([
+        'contact_id' => $contact->id, 'direction' => App\Models\Email::DIRECTION_SORTANT,
+        'de' => 'laurence@exemple.be', 'a' => 'claire@exemple.be',
+        'objet' => 'Journée aura et chakras', 'corps' => 'Bonjour Claire, je vous propose la journée du 17 janvier.',
+        'date_email' => now()->subDays(8), 'message_id' => uniqid('m', true), 'boite' => 'laurence@exemple.be',
     ]);
 
-    $contact = Contact::factory()->create(['telephone' => null, 'linkedin' => null, 'instagram' => null]);
-    $r = (new AssistantClaude())->redigerProspection($contact);
+    $script = (new AssistantClaude())->redigerVocalRelance($contact);
 
-    expect($r->vocal)->toBeNull();
-    Http::assertSent(fn ($req) => ! str_contains($req['system'], '"vocal"'));
+    expect($script)->toBe("Bonjour Claire, c'est Laurence, de Prana Vidya.");
+    Http::assertSent(fn ($req) => str_contains($req['system'], 'RELANCE')
+        && str_contains(json_encode($req['messages'], JSON_UNESCAPED_UNICODE), 'Canal du vocal : Instagram')
+        && str_contains(json_encode($req['messages'], JSON_UNESCAPED_UNICODE), 'journée du 17 janvier'));
+});
+
+it('refuse un vocal de relance sans mail envoyé', function () {
+    Parametre::instance()->update(['anthropic_api_key' => 'sk-ant-test']);
+    $contact = Contact::factory()->create(['instagram' => '@claire.yoga']);
+
+    expect(fn () => (new AssistantClaude())->redigerVocalRelance($contact))
+        ->toThrow(RuntimeException::class, 'rien à relancer');
 });
 
 it('liste les canaux où laisser un vocal, avec leur lien', function () {

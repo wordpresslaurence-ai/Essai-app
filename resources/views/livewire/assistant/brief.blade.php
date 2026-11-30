@@ -220,6 +220,15 @@
                 </a>
                 <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex:none">
                     <span class="lb-muted" style="font-size:12px;white-space:nowrap">{{ $ligne['dernier']->date_email?->translatedFormat('d/m/Y') }}</span>
+                    @if ($ligne['contact']->canauxVocal() !== [])
+                        <button type="button" wire:click="preparerVocal({{ $ligne['contact']->id }})"
+                                wire:loading.attr="disabled" wire:target="preparerVocal({{ $ligne['contact']->id }})"
+                                title="Script d'un vocal de relance (Instagram, LinkedIn, WhatsApp), à partir du mail envoyé"
+                                class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px;white-space:nowrap">
+                            <span wire:loading.remove wire:target="preparerVocal({{ $ligne['contact']->id }})">🎙️ Vocal</span>
+                            <span wire:loading wire:target="preparerVocal({{ $ligne['contact']->id }})">Rédaction…</span>
+                        </button>
+                    @endif
                     @if (in_array($ligne['contact']->id, $dejaRelancer))
                         <span class="lb-muted" style="font-size:12px;white-space:nowrap" title="Une tâche « Relancer » existe déjà">✓ Activité</span>
                     @else
@@ -232,6 +241,37 @@
                             class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px;white-space:nowrap">✓ Terminée</button>
                 </div>
             </div>
+            @if ($vocalContactId === $ligne['contact']->id)
+                <div class="lb-card" wire:key="vocal-{{ $ligne['contact']->id }}" style="padding:14px 16px;margin:6px 0 10px" x-data="{ copie: false }">
+                    @if ($vocalErreur)
+                        <div class="lb-alert lb-alert-danger">{{ $vocalErreur }}</div>
+                    @else
+                        <div class="lb-label" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                            <span>🎙️ Vocal de relance pour {{ $ligne['contact']->nomComplet() }} (environ 30 secondes)</span>
+                            <button type="button" class="lb-accent" style="font-size:12px;font-weight:600;background:none;border:0;cursor:pointer"
+                                    x-on:click="navigator.clipboard.writeText($refs.vocal.value); copie = true; setTimeout(() => copie = false, 2000)">
+                                <span x-show="!copie">Copier</span>
+                                <span x-show="copie" x-cloak>Copié ✓</span>
+                            </button>
+                        </div>
+                        <textarea wire:model="vocalTexte" x-ref="vocal" rows="7" class="lb-field" style="margin-top:6px"></textarea>
+                    @endif
+                    <div class="flex flex-wrap items-center gap-2" style="margin-top:8px">
+                        <span class="lb-muted" style="font-size:12px">Ouvrir pour enregistrer :</span>
+                        @foreach ($ligne['contact']->canauxVocal() as $canal => $lien)
+                            @if ($lien)
+                                <a href="{{ $lien }}" target="_blank" rel="noopener" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px">{{ $canal }}</a>
+                            @else
+                                <span class="lb-muted" style="font-size:12px">{{ $canal }} (lien non noté sur la fiche)</span>
+                            @endif
+                        @endforeach
+                        <button type="button" wire:click="fermerVocal" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px;margin-left:auto">Fermer</button>
+                    </div>
+                    <p class="lb-muted" style="font-size:11.5px;margin-top:6px">
+                        Lis-le une ou deux fois à voix haute, puis enregistre-le avec tes mots : un vocal un peu imparfait sonne plus vrai qu'un texte récité. Rien n'est envoyé par le CRM.
+                    </p>
+                </div>
+            @endif
         @empty
             <div class="lb-placeholder">Rien à relancer pour l'instant.</div>
         @endforelse

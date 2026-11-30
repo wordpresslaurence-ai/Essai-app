@@ -205,6 +205,15 @@ it('transmet à l’assistant un contexte enrichi (tâches en retard, sessions�
             throw new RuntimeException('non utilisé');
         }
 
+        public function redigerVocalRelance(Contact $contact): string
+
+        {
+
+            return '';
+
+        }
+
+
         public function redigerReponseTelegram(Contact $contact, string $echange): string
         {
             return '';
@@ -239,4 +248,25 @@ it('transmet à l’assistant un contexte enrichi (tâches en retard, sessions�
     ]);
     expect(collect($ctx['taches_du_jour_ou_en_retard'])->pluck('titre')->all())->toContain('Rappeler Durand');
     expect(collect($ctx['sessions_a_venir_avec_places'])->pluck('titre')->all())->toContain('Journée aura');
+});
+
+it('prépare le script d’un vocal de relance pour un contact à relancer qui a Instagram', function () {
+    $this->app->bind(AssistantIA::class, fn () => new AssistantFactice());
+
+    $thomas = Contact::factory()->create(['nom' => 'Lambert', 'prenom' => 'Thomas', 'instagram' => '@thomas.yoga', 'telephone' => null, 'linkedin' => null]);
+    emailBrief($thomas, Email::DIRECTION_SORTANT, Carbon::now()->subDays(10)->toDateString());
+
+    $sansReseau = Contact::factory()->create(['nom' => 'Sans', 'prenom' => 'Réseau', 'instagram' => null, 'telephone' => null, 'linkedin' => null]);
+    emailBrief($sansReseau, Email::DIRECTION_SORTANT, Carbon::now()->subDays(10)->toDateString());
+
+    Livewire::test(Brief::class)
+        ->assertSeeHtml('preparerVocal('.$thomas->id.')')
+        ->assertDontSeeHtml('preparerVocal('.$sansReseau->id.')')
+        ->call('preparerVocal', $thomas->id)
+        ->assertSet('vocalTexte', 'Bonjour Thomas, c’est Laurence. (script de vocal factice)')
+        ->assertSee('Vocal de relance pour Thomas Lambert')
+        ->assertSeeHtml('https://instagram.com/thomas.yoga')
+        ->call('fermerVocal')
+        ->assertSet('vocalContactId', null)
+        ->assertDontSee('Vocal de relance pour');
 });

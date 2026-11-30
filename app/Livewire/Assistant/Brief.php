@@ -38,6 +38,13 @@ class Brief extends Component
 
     public ?string $echeanceRelance = null;
 
+    /** Script de vocal de relance ouvert sous un contact « à relancer ». */
+    public ?int $vocalContactId = null;
+
+    public ?string $vocalTexte = null;
+
+    public ?string $vocalErreur = null;
+
     /** Détail de la dernière synchro (mails rattachés + prospects à créer). */
     public array $detailSync = [];
 
@@ -234,6 +241,34 @@ class Brief extends Component
     private function prefixe(string $intention): string
     {
         return $intention === 'relancer' ? 'Relancer ' : 'Répondre à ';
+    }
+
+    /**
+     * Prépare le script d'un vocal de relance (Instagram, LinkedIn, WhatsApp) à
+     * partir du dernier mail envoyé. Rien n'est envoyé : Laurence l'enregistre.
+     */
+    public function preparerVocal(int $contactId): void
+    {
+        $this->reset('vocalTexte', 'vocalErreur');
+        $this->vocalContactId = $contactId;
+
+        $contact = Contact::find($contactId);
+        if (! $contact) {
+            $this->vocalContactId = null;
+
+            return;
+        }
+
+        try {
+            $this->vocalTexte = app(\App\Services\IA\AssistantIA::class)->redigerVocalRelance($contact);
+        } catch (Throwable $e) {
+            $this->vocalErreur = $e->getMessage();
+        }
+    }
+
+    public function fermerVocal(): void
+    {
+        $this->reset('vocalContactId', 'vocalTexte', 'vocalErreur');
     }
 
     /**

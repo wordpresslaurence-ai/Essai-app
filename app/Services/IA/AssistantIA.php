@@ -17,8 +17,7 @@ interface AssistantIA
 
     /**
      * Rédige un brouillon de mail de prospection (objet + corps) vers un prof de
-     * yoga, à partir du pitch des réglages et du contact. Si le contact a Instagram,
-     * LinkedIn ou un téléphone, y ajoute le script d'un vocal (~30 s). Ne l'envoie jamais.
+     * yoga, à partir du pitch des réglages et du contact. Ne l'envoie jamais.
      */
     public function redigerProspection(Contact $contact, ?string $angle = null, ?int $categorieId = null): ResultatProspection;
 
@@ -27,6 +26,12 @@ interface AssistantIA
      * corps), à partir du fil d'échanges. Ne l'envoie jamais.
      */
     public function redigerReponse(Contact $contact): ResultatProspection;
+
+    /**
+     * Rédige le script d'un message vocal de relance (~30 s) à partir du dernier
+     * mail envoyé resté sans réponse. Laurence l'enregistre elle-même.
+     */
+    public function redigerVocalRelance(Contact $contact): string;
 
     /**
      * Rédige un brouillon de réponse courte à une conversation Telegram (texte
