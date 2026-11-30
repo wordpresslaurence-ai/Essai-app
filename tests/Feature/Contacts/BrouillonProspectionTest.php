@@ -99,3 +99,26 @@ it('construit un e-mail aux liens cliquables, avec un objet accentué', function
     $html = DeposeBrouillon::htmlAvecLiens("Bonjour,\nLe programme : https://exemple.be/p?a=1&b=2\n- https://seul.be");
     expect($html)->toBe('Bonjour,<br><a href="https://exemple.be/p?a=1&amp;b=2">Le programme</a><br>- <a href="https://seul.be">https://seul.be</a>');
 });
+
+it('propose le script d’un vocal sous le mail quand le contact a Instagram', function () {
+    app()->instance(AssistantIA::class, new AssistantFactice());
+    $contact = Contact::factory()->create(['prenom' => 'Marie', 'instagram' => '@marie.yoga', 'telephone' => null, 'linkedin' => null]);
+
+    Livewire::test(FicheDetail::class, ['contact' => $contact])
+        ->call('redigerProspection')
+        ->assertSee('Script du vocal')
+        ->assertSee('https://instagram.com/marie.yoga')
+        ->assertSet('prospectionVocal', 'Bonjour Marie, c’est Laurence. (vocal de premier contact factice)');
+
+    expect(App\Models\Activite::where('contact_id', $contact->id)->first()->notes)->toContain('Script du vocal');
+});
+
+it('ne propose pas de vocal sans Instagram, LinkedIn ni téléphone', function () {
+    app()->instance(AssistantIA::class, new AssistantFactice());
+    $contact = Contact::factory()->create(['instagram' => null, 'telephone' => null, 'linkedin' => null]);
+
+    Livewire::test(FicheDetail::class, ['contact' => $contact])
+        ->call('redigerProspection')
+        ->assertDontSee('Script du vocal')
+        ->assertSet('prospectionVocal', null);
+});
