@@ -22,6 +22,9 @@ cd "$(dirname "$0")/.."
 echo "==> Application : $(pwd)"
 
 echo "==> 1/6  Récupération du code (git pull)"
+# « npm install » réécrit parfois package-lock.json sur le serveur (autre version
+# de npm) : on remet la version du dépôt, sinon git refuse la mise à jour.
+git checkout -- package-lock.json 2>/dev/null || true
 git pull --ff-only
 
 # Node n'est pas dans le PATH par défaut sur le mutualisé : on charge nvm.
@@ -36,6 +39,7 @@ composer install --no-dev --optimize-autoloader --no-scripts
 
 echo "==> 3/6  Compilation des assets (Vite / Tailwind)"
 npm install
+git checkout -- package-lock.json 2>/dev/null || true
 npm run build
 
 echo "==> 4/6  Migrations (additives : elles ne suppriment jamais de données)"
