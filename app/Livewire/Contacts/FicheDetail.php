@@ -51,6 +51,9 @@ class FicheDetail extends Component
 
     public ?string $prospectionErreur = null;
 
+    /** Script du vocal (~30 s) proposé avec le mail, si le contact a Instagram, LinkedIn ou un téléphone. */
+    public ?string $prospectionVocal = null;
+
     // Réponse à un mail reçu
     public ?string $reponseObjet = null;
 
@@ -659,7 +662,7 @@ class FicheDetail extends Component
      */
     public function redigerProspection(): void
     {
-        $this->reset('prospectionErreur', 'prospectionObjet', 'prospectionCorps');
+        $this->reset('prospectionErreur', 'prospectionObjet', 'prospectionCorps', 'prospectionVocal');
 
         try {
             // Angle saisi à la volée, sinon l'« angle de premier contact » de la fiche.
@@ -669,9 +672,11 @@ class FicheDetail extends Component
 
             $this->prospectionObjet = $r->objet;
             $this->prospectionCorps = $r->corps;
+            $this->prospectionVocal = $r->vocal;
 
             $titre = 'Envoyer le mail de prospection à '.$this->contact->nomComplet();
-            $notes = 'Objet : '.$r->objet."\n\n".$r->corps;
+            $notes = 'Objet : '.$r->objet."\n\n".$r->corps
+                .($r->vocal ? "\n\n— Script du vocal —\n".$r->vocal : '');
 
             $tache = Activite::where('contact_id', $this->contact->id)
                 ->whereNull('terminee_at')

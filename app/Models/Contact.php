@@ -315,6 +315,38 @@ class Contact extends Model
         return $lien !== '' && preg_match('#^(https?://)?[\w-]+(\.[\w-]+)+(/\S*)?$#i', $lien) ? $lien : null;
     }
 
+    /**
+     * Où laisser un message vocal à ce contact : Instagram, LinkedIn et/ou
+     * WhatsApp (s'il a un numéro). Nom du canal => lien à ouvrir (ou null si le
+     * profil est noté sans adresse exploitable).
+     *
+     * @return array<string, ?string>
+     */
+    public function canauxVocal(): array
+    {
+        $canaux = [];
+
+        $insta = trim((string) $this->instagram);
+        if ($insta !== '') {
+            $canaux['Instagram'] = preg_match('#instagram\.com/#i', $insta)
+                ? (str_starts_with($insta, 'http') ? $insta : 'https://'.$insta)
+                : (preg_match('/^@?([\w.]+)$/u', $insta, $m) ? 'https://instagram.com/'.$m[1] : null);
+        }
+
+        $linkedin = trim((string) $this->linkedin);
+        if ($linkedin !== '') {
+            $canaux['LinkedIn'] = preg_match('#linkedin\.com/#i', $linkedin)
+                ? (str_starts_with($linkedin, 'http') ? $linkedin : 'https://'.$linkedin)
+                : null;
+        }
+
+        if ($numero = $this->numeroWhatsapp()) {
+            $canaux['WhatsApp'] = 'https://wa.me/'.$numero;
+        }
+
+        return $canaux;
+    }
+
     // --- Telegram (brique 018) -----------------------------------------------
 
     public function messagesTelegram(): HasMany

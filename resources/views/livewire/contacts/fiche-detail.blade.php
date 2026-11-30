@@ -515,7 +515,7 @@
             @endif
 
             {{-- Prospection (assistant IA) --}}
-            <div id="prospection" class="lb-card" style="padding:20px;scroll-margin-top:16px" x-data="{ copie: false, copieHtml: false }">
+            <div id="prospection" class="lb-card" style="padding:20px;scroll-margin-top:16px" x-data="{ copie: false, copieHtml: false, copieVocal: false }">
                 <h3 class="lb-h3" style="font-size:19px">Prospection</h3>
 
                 @if ($offresProspection->isNotEmpty())
@@ -596,6 +596,33 @@
                             @if ($brouillonDepose)
                                 <div class="lb-alert lb-alert-success" style="margin-top:8px">{{ $brouillonDepose }}</div>
                             @endif
+                        @endif
+
+                        @if ($prospectionVocal !== null)
+                            <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+                                <div class="lb-label" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                                    <span>🎙️ Script du vocal (environ 30 secondes)</span>
+                                    <button type="button" class="lb-accent" style="font-size:12px;font-weight:600;background:none;border:0;cursor:pointer"
+                                            x-on:click="navigator.clipboard.writeText($refs.vocal.value); copieVocal = true; setTimeout(() => copieVocal = false, 2000)">
+                                        <span x-show="!copieVocal">Copier</span>
+                                        <span x-show="copieVocal" x-cloak>Copié ✓</span>
+                                    </button>
+                                </div>
+                                <textarea wire:model="prospectionVocal" x-ref="vocal" rows="7" class="lb-field" style="margin-top:6px"></textarea>
+                                <div class="flex flex-wrap items-center gap-2" style="margin-top:8px">
+                                    <span class="lb-muted" style="font-size:12px">Ouvrir pour enregistrer :</span>
+                                    @foreach ($contact->canauxVocal() as $canal => $lien)
+                                        @if ($lien)
+                                            <a href="{{ $lien }}" target="_blank" rel="noopener" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px">{{ $canal }}</a>
+                                        @else
+                                            <span class="lb-muted" style="font-size:12px">{{ $canal }} (lien non noté)</span>
+                                        @endif
+                                    @endforeach
+                                </div>
+                                <p class="lb-muted" style="font-size:11.5px;margin-top:6px">
+                                    Lis-le une ou deux fois à voix haute, puis enregistre-le avec tes mots : un vocal un peu imparfait sonne plus vrai qu'un texte récité.
+                                </p>
+                            </div>
                         @endif
 
                         <p class="lb-muted" style="font-size:11.5px;margin-top:10px">

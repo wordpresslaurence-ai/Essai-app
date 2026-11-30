@@ -417,3 +417,61 @@ it('redemande avec plus de place quand le mail de prospection a été coupé', f
     Http::assertSent(fn ($req) => $req['max_tokens'] === 8000);
     Http::assertSent(fn ($req) => $req['max_tokens'] === 16000);
 });
+
+it('ajoute le script d’un vocal quand le contact a Instagram, LinkedIn ou un téléphone (API simulée)', function () {
+    Parametre::instance()->update(['anthropic_api_key' => 'sk-ant-test', 'pitch_prospection' => 'Journée aura et chakras en janvier.']);
+
+    Http::fake([
+        'api.anthropic.com/*' => Http::response([
+            'content' => [[
+                'type' => 'text',
+                'text' => json_encode([
+                    'objet' => 'Une journée pour vous',
+                    'corps' => 'Bonjour Claire, … Laurence',
+                    'vocal' => "Bonjour Claire, c'est Laurence, de Prana Vidya.",
+                ]),
+            ]],
+        ], 200),
+    ]);
+
+    $contact = Contact::factory()->create(['prenom' => 'Claire', 'telephone' => null, 'linkedin' => null, 'instagram' => '@claire.yoga']);
+    $r = (new AssistantClaude())->redigerProspection($contact);
+
+    expect($r->vocal)->toBe("Bonjour Claire, c'est Laurence, de Prana Vidya.");
+    Http::assertSent(fn ($req) => str_contains($req['system'], '"vocal"')
+        && str_contains(json_encode($req['messages'], JSON_UNESCAPED_UNICODE), 'Canaux où Laurence peut laisser le vocal : Instagram'));
+});
+
+it('ne demande pas de vocal sans Instagram, LinkedIn ni téléphone', function () {
+    Parametre::instance()->update(['anthropic_api_key' => 'sk-ant-test', 'pitch_prospection' => 'Journée aura et chakras.']);
+
+    Http::fake([
+        'api.anthropic.com/*' => Http::response([
+            'content' => [['type' => 'text', 'text' => json_encode(['objet' => 'O', 'corps' => 'C', 'vocal' => 'V'])]],
+        ], 200),
+    ]);
+
+    $contact = Contact::factory()->create(['telephone' => null, 'linkedin' => null, 'instagram' => null]);
+    $r = (new AssistantClaude())->redigerProspection($contact);
+
+    expect($r->vocal)->toBeNull();
+    Http::assertSent(fn ($req) => ! str_contains($req['system'], '"vocal"'));
+});
+
+it('liste les canaux où laisser un vocal, avec leur lien', function () {
+    $contact = Contact::factory()->make([
+        'instagram' => '@claire.yoga',
+        'linkedin' => 'linkedin.com/in/claire',
+        'telephone' => '0470 12 34 56',
+        'adresse_pays' => 'BE',
+    ]);
+
+    expect($contact->canauxVocal())->toBe([
+        'Instagram' => 'https://instagram.com/claire.yoga',
+        'LinkedIn' => 'https://linkedin.com/in/claire',
+        'WhatsApp' => 'https://wa.me/32470123456',
+    ]);
+
+    expect(Contact::factory()->make(['instagram' => null, 'linkedin' => 'Claire Martin', 'telephone' => null])->canauxVocal())
+        ->toBe(['LinkedIn' => null]);
+});

@@ -43,6 +43,9 @@ class AssistantFactice implements AssistantIA
             corps: 'Bonjour '.$contact->nomComplet().', (brouillon de prospection factice)'
                 .($angle ? ' — '.$angle : ''),
             modele: 'factice',
+            vocal: $contact->canauxVocal() !== []
+                ? 'Bonjour '.($contact->prenom ?: $contact->nomComplet()).', c’est Laurence. (script de vocal factice)'
+                : null,
         );
     }
 
