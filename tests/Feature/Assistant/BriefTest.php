@@ -205,6 +205,15 @@ it('transmet à l’assistant un contexte enrichi (tâches en retard, sessions�
             throw new RuntimeException('non utilisé');
         }
 
+        public function redigerMailRelance(Contact $contact): \App\Services\IA\ResultatProspection
+
+        {
+
+            throw new RuntimeException('non utilisé');
+
+        }
+
+
         public function redigerVocalRelance(Contact $contact): string
 
         {
@@ -266,7 +275,42 @@ it('prépare le script d’un vocal de relance pour un contact à relancer qui a
         ->assertSet('vocalTexte', 'Bonjour Thomas, c’est Laurence. (script de vocal factice)')
         ->assertSee('Vocal de relance pour Thomas Lambert')
         ->assertSeeHtml('https://instagram.com/thomas.yoga')
-        ->call('fermerVocal')
-        ->assertSet('vocalContactId', null)
+        ->call('fermerRelance')
+        ->assertSet('relanceContactId', null)
         ->assertDontSee('Vocal de relance pour');
+});
+
+it('prépare un mail de relance et le dépose dans la boîte d’où est parti le dernier mail', function () {
+    $this->app->bind(AssistantIA::class, fn () => new AssistantFactice());
+    $boite = App\Models\BoiteEmail::factory()->create(['email' => 'laurence@gmail.com', 'active' => true]);
+    App\Models\BoiteEmail::factory()->create(['email' => 'autre@exemple.be', 'active' => true]);
+
+    $depot = new class extends App\Services\Email\DeposeBrouillon
+    {
+        public array $appels = [];
+
+        public function deposer(App\Models\BoiteEmail $boite, string $destinataire, string $objet, string $corps): string
+        {
+            $this->appels[] = compact('boite', 'destinataire', 'objet', 'corps');
+
+            return 'Drafts';
+        }
+    };
+    $this->app->instance(App\Services\Email\DeposeBrouillon::class, $depot);
+
+    $thomas = Contact::factory()->create(['nom' => 'Lambert', 'prenom' => 'Thomas', 'email' => 'thomas@exemple.be']);
+    emailBrief($thomas, Email::DIRECTION_SORTANT, Carbon::now()->subDays(10)->toDateString());
+
+    Livewire::test(Brief::class)
+        ->assertSeeHtml('preparerMailRelance('.$thomas->id.')')
+        ->call('preparerMailRelance', $thomas->id)
+        ->assertSet('relanceMode', 'mail')
+        ->assertSet('mailObjet', 'Re: Sujet')
+        ->assertSee('Mail de relance pour Thomas Lambert')
+        ->call('deposerMailRelance')
+        ->assertSee('Brouillon déposé dans « Drafts » de laurence@gmail.com');
+
+    expect($depot->appels)->toHaveCount(1);
+    expect($depot->appels[0]['boite']->id)->toBe($boite->id);
+    expect($depot->appels[0]['destinataire'])->toBe('thomas@exemple.be');
 });

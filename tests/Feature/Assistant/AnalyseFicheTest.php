@@ -59,6 +59,15 @@ it('affiche une erreur propre si l’assistant échoue', function () {
                 throw new RuntimeException('non utilisé');
             }
 
+            public function redigerMailRelance(Contact $contact): ResultatProspection
+
+            {
+
+                throw new RuntimeException('non utilisé');
+
+            }
+
+
             public function redigerVocalRelance(Contact $contact): string
 
             {

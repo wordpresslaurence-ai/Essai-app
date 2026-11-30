@@ -38,12 +38,21 @@ class Brief extends Component
 
     public ?string $echeanceRelance = null;
 
-    /** Script de vocal de relance ouvert sous un contact « à relancer ». */
-    public ?int $vocalContactId = null;
+    /** Relance préparée sous un contact « à relancer » : par vocal ou par mail. */
+    public ?int $relanceContactId = null;
+
+    /** 'vocal' ou 'mail'. */
+    public ?string $relanceMode = null;
 
     public ?string $vocalTexte = null;
 
-    public ?string $vocalErreur = null;
+    public ?string $mailObjet = null;
+
+    public ?string $mailCorps = null;
+
+    public ?string $relanceErreur = null;
+
+    public ?string $brouillonDepose = null;
 
     /** Détail de la dernière synchro (mails rattachés + prospects à créer). */
     public array $detailSync = [];
@@ -249,26 +258,91 @@ class Brief extends Component
      */
     public function preparerVocal(int $contactId): void
     {
-        $this->reset('vocalTexte', 'vocalErreur');
-        $this->vocalContactId = $contactId;
+        $this->ouvrirRelance($contactId, 'vocal', function (Contact $contact) {
+            $this->vocalTexte = app(AssistantIA::class)->redigerVocalRelance($contact);
+        });
+    }
+
+    /**
+     * Prépare un mail de relance à partir du dernier mail envoyé. Rien n'est
+     * envoyé : Laurence le dépose dans ses brouillons ou l'ouvre dans sa messagerie.
+     */
+    public function preparerMailRelance(int $contactId): void
+    {
+        $this->ouvrirRelance($contactId, 'mail', function (Contact $contact) {
+            $r = app(AssistantIA::class)->redigerMailRelance($contact);
+            $this->mailObjet = $r->objet;
+            $this->mailCorps = $r->corps;
+        });
+    }
+
+    private function ouvrirRelance(int $contactId, string $mode, callable $rediger): void
+    {
+        $this->fermerRelance();
 
         $contact = Contact::find($contactId);
         if (! $contact) {
-            $this->vocalContactId = null;
+            return;
+        }
+
+        $this->relanceContactId = $contactId;
+        $this->relanceMode = $mode;
+
+        try {
+            $rediger($contact);
+        } catch (Throwable $e) {
+            $this->relanceErreur = $e->getMessage();
+        }
+    }
+
+    /** Dépose le mail de relance dans les brouillons de la boîte d'où est parti le dernier mail. */
+    public function deposerMailRelance(): void
+    {
+        $this->reset('relanceErreur', 'brouillonDepose');
+
+        $contact = $this->relanceContactId ? Contact::find($this->relanceContactId) : null;
+        if (! $contact || blank($contact->email) || $this->mailCorps === null) {
+            return;
+        }
+
+        $boite = $this->boiteRelance($contact);
+        if (! $boite) {
+            $this->relanceErreur = 'Aucune boîte e-mail n’est configurée (Réglages → Gérer les boîtes e-mail).';
 
             return;
         }
 
         try {
-            $this->vocalTexte = app(\App\Services\IA\AssistantIA::class)->redigerVocalRelance($contact);
+            $dossier = app(\App\Services\Email\DeposeBrouillon::class)
+                ->deposer($boite, $contact->email, (string) $this->mailObjet, (string) $this->mailCorps);
+            $this->brouillonDepose = 'Brouillon déposé dans « '.$dossier.' » de '.$boite->email.'. Tu peux l’envoyer depuis ta messagerie.';
         } catch (Throwable $e) {
-            $this->vocalErreur = $e->getMessage();
+            $this->relanceErreur = $e->getMessage();
         }
     }
 
-    public function fermerVocal(): void
+    /** La boîte d'où est parti le dernier mail envoyé au contact, sinon la première active. */
+    private function boiteRelance(Contact $contact): ?\App\Models\BoiteEmail
     {
-        $this->reset('vocalContactId', 'vocalTexte', 'vocalErreur');
+        $dernier = Email::where('contact_id', $contact->id)
+            ->where('direction', Email::DIRECTION_SORTANT)
+            ->latest('date_email')
+            ->first();
+
+        $boite = $dernier?->boite_email_id
+            ? \App\Models\BoiteEmail::actives()->find($dernier->boite_email_id)
+            : null;
+
+        if (! $boite && filled($dernier?->boite)) {
+            $boite = \App\Models\BoiteEmail::actives()->where('email', $dernier->boite)->first();
+        }
+
+        return $boite ?? \App\Models\BoiteEmail::actives()->first();
+    }
+
+    public function fermerRelance(): void
+    {
+        $this->reset('relanceContactId', 'relanceMode', 'vocalTexte', 'mailObjet', 'mailCorps', 'relanceErreur', 'brouillonDepose');
     }
 
     /**

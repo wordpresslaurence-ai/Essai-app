@@ -35,6 +35,12 @@ interface AssistantIA
     public function redigerVocalRelance(Contact $contact): string;
 
     /**
+     * Rédige un mail de relance (objet + corps) à partir du dernier mail envoyé
+     * resté sans réponse. Ne l'envoie jamais.
+     */
+    public function redigerMailRelance(Contact $contact): ResultatProspection;
+
+    /**
      * Rédige un brouillon de réponse courte à une conversation Telegram (texte
      * seul, sans objet). Ne l'envoie jamais.
      */

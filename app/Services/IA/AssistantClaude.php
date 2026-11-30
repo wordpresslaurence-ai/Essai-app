@@ -286,6 +286,65 @@ class AssistantClaude implements AssistantIA
         return trim((string) preg_replace('/^["«“]\s*|\s*["»”]$/u', '', $texte));
     }
 
+    public function redigerMailRelance(Contact $contact): ResultatProspection
+    {
+        $p = Parametre::instance();
+
+        $contact->loadMissing('emails');
+        $dernierEnvoye = $contact->emails
+            ->filter(fn ($m) => ! $m->estEntrant())
+            ->sortByDesc('date_email')
+            ->first();
+
+        if (! $dernierEnvoye) {
+            throw new RuntimeException('Aucun e-mail envoyé à ce contact : il n’y a rien à relancer.');
+        }
+
+        $systeme = <<<'TXT'
+            Tu es l'assistant de Laurence (« Prana Vidya » : yoga, aura et chakras ; et création de
+            sites WordPress). Elle a envoyé un e-mail à ce contact, resté SANS RÉPONSE. Rédige, en
+            son nom, un MAIL DE RELANCE en français. Lis d'abord le fil ci-dessous, surtout le
+            DERNIER mail ENVOYÉ : c'est lui que tu relances.
+            Règles :
+            - COURT : 60 à 120 mots. Une relance se lit en quelques secondes.
+            - Commence par rappeler simplement le mail précédent (ex. « Je reviens vers vous au
+              sujet de… »), sans reproche ni culpabilisation (pas de « sans nouvelles de vous »,
+              ni « je me permets de vous relancer »).
+            - Redis en une phrase le bénéfice concret de ce qui était proposé, avec un détail
+              précis et vrai du mail ou du contact. Date, lieu, prix SEULEMENT s'ils figurent dans
+              le fil. N'invente rien. Aucune promesse de soin ni de résultat sur la santé.
+            - Si un lien figurait dans le mail précédent, reprends-le tel quel.
+            - Termine par UNE question facile à laquelle on répond en un mot, puis une porte de
+              sortie légère (« si ce n'est pas le moment, aucun souci »). Signe « Laurence ».
+            - Vouvoiement, sauf si le fil tutoie. Ton chaleureux, simple, jamais insistant.
+            - L'objet reprend celui du dernier mail envoyé, précédé de « Re: ».
+            Réponds UNIQUEMENT par un objet JSON avec les clés "objet" et "corps".
+            TXT;
+
+        $lignes = ['### Contact', 'Nom : '.$contact->nomComplet()];
+        foreach (['prenom' => 'Prénom', 'fonction' => 'Fonction', 'discipline' => 'Discipline', 'fait_observe' => 'Fait observé', 'notes' => 'Notes internes'] as $champ => $libelle) {
+            if (filled($contact->{$champ})) {
+                $lignes[] = $libelle.' : '.$contact->{$champ};
+            }
+        }
+        $lignes[] = 'Date du dernier mail envoyé : '.($dernierEnvoye->date_email?->format('d/m/Y') ?? 'inconnue')
+            .' (aujourd\'hui : '.now()->format('d/m/Y').')';
+        $lignes[] = '';
+        $lignes[] = $this->transcription($contact);
+
+        $json = $this->decoderJson($this->envoyer($p, $systeme, implode("\n", $lignes), 8000));
+
+        $objetDefaut = 'Re: '.($dernierEnvoye->objet ?: 'mon message');
+
+        return new ResultatProspection(
+            objet: filled($json['objet'] ?? null) ? (string) $json['objet'] : $objetDefaut,
+            corps: filled($json['corps'] ?? null)
+                ? (string) $json['corps']
+                : 'La relance n’a pas pu être rédigée entièrement. Clique à nouveau sur « Mail ».',
+            modele: $this->modele($p),
+        );
+    }
+
     public function redigerReponseTelegram(Contact $contact, string $echange): string
     {
         $p = Parametre::instance();
@@ -430,14 +489,26 @@ class AssistantClaude implements AssistantIA
      */
     private function envoyer(Parametre $p, string $systeme, string $utilisateur, int $maxTokens): string
     {
+        // Certains modèles réfléchissent avant d'écrire : la réflexion compte dans
+        // la limite. On laisse toujours assez de place, même pour un texte court.
+        $maxTokens = max($maxTokens, self::PLACE_MINIMUM);
+
         $texte = $this->appelerClaude($p, $systeme, $utilisateur, $maxTokens, $coupe);
 
         if ($coupe && $maxTokens < 16000) {
             $texte = $this->appelerClaude($p, $systeme, $utilisateur, min(16000, $maxTokens * 2), $coupe);
         }
 
+        if (trim($texte) === '') {
+            throw new RuntimeException('L’assistant n’a pas eu la place de terminer sa réponse (modèle '.$this->modele($p).'). '
+                .'Réessaie ; si cela se répète, laisse le champ Modèle vide dans les Réglages.');
+        }
+
         return $texte;
     }
+
+    /** Place minimale accordée à une réponse (réflexion comprise). */
+    private const PLACE_MINIMUM = 4000;
 
     private function appelerClaude(Parametre $p, string $systeme, string $utilisateur, int $maxTokens, ?bool &$coupe = null): string
     {
@@ -474,6 +545,11 @@ class AssistantClaude implements AssistantIA
             ->filter(fn ($bloc) => is_array($bloc) && ($bloc['type'] ?? '') === 'text')
             ->map(fn ($bloc) => (string) ($bloc['text'] ?? ''))
             ->implode('');
+
+        // Coupée avant d'avoir écrit : envoyer() redemande avec plus de place.
+        if (trim($texte) === '' && $coupe) {
+            return '';
+        }
 
         if (trim($texte) === '') {
             $cause = data_get($json, 'error.message')

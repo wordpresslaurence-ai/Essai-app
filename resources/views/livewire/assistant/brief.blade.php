@@ -220,13 +220,23 @@
                 </a>
                 <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex:none">
                     <span class="lb-muted" style="font-size:12px;white-space:nowrap">{{ $ligne['dernier']->date_email?->translatedFormat('d/m/Y') }}</span>
+                    @php $cid = $ligne['contact']->id; @endphp
+                    @if (filled($ligne['contact']->email))
+                        <button type="button" wire:click="preparerMailRelance({{ $cid }})"
+                                wire:loading.attr="disabled" wire:target="preparerMailRelance({{ $cid }})"
+                                title="Mail de relance, écrit à partir du dernier mail envoyé"
+                                class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px;white-space:nowrap">
+                            <span wire:loading.remove wire:target="preparerMailRelance({{ $cid }})">✉️ Mail</span>
+                            <span wire:loading wire:target="preparerMailRelance({{ $cid }})">Rédaction…</span>
+                        </button>
+                    @endif
                     @if ($ligne['contact']->canauxVocal() !== [])
-                        <button type="button" wire:click="preparerVocal({{ $ligne['contact']->id }})"
-                                wire:loading.attr="disabled" wire:target="preparerVocal({{ $ligne['contact']->id }})"
+                        <button type="button" wire:click="preparerVocal({{ $cid }})"
+                                wire:loading.attr="disabled" wire:target="preparerVocal({{ $cid }})"
                                 title="Script d'un vocal de relance (Instagram, LinkedIn, WhatsApp), à partir du mail envoyé"
                                 class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px;white-space:nowrap">
-                            <span wire:loading.remove wire:target="preparerVocal({{ $ligne['contact']->id }})">🎙️ Vocal</span>
-                            <span wire:loading wire:target="preparerVocal({{ $ligne['contact']->id }})">Rédaction…</span>
+                            <span wire:loading.remove wire:target="preparerVocal({{ $cid }})">🎙️ Vocal</span>
+                            <span wire:loading wire:target="preparerVocal({{ $cid }})">Rédaction…</span>
                         </button>
                     @endif
                     @if (in_array($ligne['contact']->id, $dejaRelancer))
@@ -241,11 +251,13 @@
                             class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px;white-space:nowrap">✓ Terminée</button>
                 </div>
             </div>
-            @if ($vocalContactId === $ligne['contact']->id)
-                <div class="lb-card" wire:key="vocal-{{ $ligne['contact']->id }}" style="padding:14px 16px;margin:6px 0 10px" x-data="{ copie: false }">
-                    @if ($vocalErreur)
-                        <div class="lb-alert lb-alert-danger">{{ $vocalErreur }}</div>
-                    @else
+            @if ($relanceContactId === $ligne['contact']->id)
+                <div class="lb-card" wire:key="relance-{{ $ligne['contact']->id }}" style="padding:14px 16px;margin:6px 0 10px" x-data="{ copie: false }">
+                    @if ($relanceErreur)
+                        <div class="lb-alert lb-alert-danger" style="margin-bottom:8px">{{ $relanceErreur }}</div>
+                    @endif
+
+                    @if ($relanceMode === 'vocal' && $vocalTexte !== null)
                         <div class="lb-label" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
                             <span>🎙️ Vocal de relance pour {{ $ligne['contact']->nomComplet() }} (environ 30 secondes)</span>
                             <button type="button" class="lb-accent" style="font-size:12px;font-weight:600;background:none;border:0;cursor:pointer"
@@ -255,21 +267,54 @@
                             </button>
                         </div>
                         <textarea wire:model="vocalTexte" x-ref="vocal" rows="7" class="lb-field" style="margin-top:6px"></textarea>
+                        <div class="flex flex-wrap items-center gap-2" style="margin-top:8px">
+                            <span class="lb-muted" style="font-size:12px">Ouvrir pour enregistrer :</span>
+                            @foreach ($ligne['contact']->canauxVocal() as $canal => $lien)
+                                @if ($lien)
+                                    <a href="{{ $lien }}" target="_blank" rel="noopener" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px">{{ $canal }}</a>
+                                @else
+                                    <span class="lb-muted" style="font-size:12px">{{ $canal }} (lien non noté sur la fiche)</span>
+                                @endif
+                            @endforeach
+                        </div>
+                        <p class="lb-muted" style="font-size:11.5px;margin-top:6px">
+                            Lis-le une ou deux fois à voix haute, puis enregistre-le avec tes mots : un vocal un peu imparfait sonne plus vrai qu'un texte récité.
+                        </p>
+                    @elseif ($relanceMode === 'mail' && $mailCorps !== null)
+                        <div class="lb-label">✉️ Mail de relance pour {{ $ligne['contact']->nomComplet() }}</div>
+                        <label class="lb-label" style="font-weight:500;color:var(--text-muted);margin-top:8px">Objet</label>
+                        <input type="text" wire:model="mailObjet" x-ref="objet" class="lb-field" style="margin-top:4px">
+                        <div class="lb-label" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px">
+                            <span>Mail proposé</span>
+                            <button type="button" class="lb-accent" style="font-size:12px;font-weight:600;background:none;border:0;cursor:pointer"
+                                    x-on:click="navigator.clipboard.writeText('Objet : ' + $refs.objet.value + '\n\n' + $refs.corps.value); copie = true; setTimeout(() => copie = false, 2000)">
+                                <span x-show="!copie">Copier</span>
+                                <span x-show="copie" x-cloak>Copié ✓</span>
+                            </button>
+                        </div>
+                        <textarea wire:model="mailCorps" x-ref="corps" rows="9" class="lb-field" style="margin-top:6px"></textarea>
+                        <div class="flex flex-wrap items-center gap-2" style="margin-top:8px">
+                            <button type="button" wire:click="deposerMailRelance" class="lb-btn lb-btn-primary" style="padding:7px 13px;font-size:12.5px"
+                                    wire:loading.attr="disabled" wire:target="deposerMailRelance">
+                                <span wire:loading.remove wire:target="deposerMailRelance">📥 Mettre dans mes brouillons</span>
+                                <span wire:loading wire:target="deposerMailRelance">Dépôt…</span>
+                            </button>
+                            <button type="button" class="lb-btn lb-btn-ghost" style="padding:7px 13px;font-size:12.5px"
+                                    x-on:click="window.location.href = 'mailto:' + @js($ligne['contact']->email) + '?subject=' + encodeURIComponent($refs.objet.value) + '&body=' + encodeURIComponent($refs.corps.value)">
+                                ✉️ Ouvrir dans ma messagerie
+                            </button>
+                        </div>
+                        @if ($brouillonDepose)
+                            <div class="lb-alert lb-alert-success" style="margin-top:8px">{{ $brouillonDepose }}</div>
+                        @endif
+                        <p class="lb-muted" style="font-size:11.5px;margin-top:6px">
+                            Le brouillon est déposé dans la boîte d'où est parti ton dernier mail, adressé au contact. Rien n'est envoyé par le CRM.
+                        </p>
                     @endif
-                    <div class="flex flex-wrap items-center gap-2" style="margin-top:8px">
-                        <span class="lb-muted" style="font-size:12px">Ouvrir pour enregistrer :</span>
-                        @foreach ($ligne['contact']->canauxVocal() as $canal => $lien)
-                            @if ($lien)
-                                <a href="{{ $lien }}" target="_blank" rel="noopener" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px">{{ $canal }}</a>
-                            @else
-                                <span class="lb-muted" style="font-size:12px">{{ $canal }} (lien non noté sur la fiche)</span>
-                            @endif
-                        @endforeach
-                        <button type="button" wire:click="fermerVocal" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px;margin-left:auto">Fermer</button>
+
+                    <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                        <button type="button" wire:click="fermerRelance" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px">Fermer</button>
                     </div>
-                    <p class="lb-muted" style="font-size:11.5px;margin-top:6px">
-                        Lis-le une ou deux fois à voix haute, puis enregistre-le avec tes mots : un vocal un peu imparfait sonne plus vrai qu'un texte récité. Rien n'est envoyé par le CRM.
-                    </p>
                 </div>
             @endif
         @empty

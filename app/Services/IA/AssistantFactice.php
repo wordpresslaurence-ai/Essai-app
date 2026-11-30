@@ -63,6 +63,15 @@ class AssistantFactice implements AssistantIA
         return 'Bonjour '.($contact->prenom ?: $contact->nomComplet()).', c’est Laurence. (script de vocal factice)';
     }
 
+    public function redigerMailRelance(Contact $contact): ResultatProspection
+    {
+        return new ResultatProspection(
+            objet: 'Re: Sujet',
+            corps: 'Bonjour '.($contact->prenom ?: $contact->nomComplet()).', je reviens vers vous… (relance factice) Laurence',
+            modele: 'factice',
+        );
+    }
+
     public function redigerReponseTelegram(Contact $contact, string $echange): string
     {
         return 'Bonjour '.$contact->nomComplet().', (réponse Telegram factice)';

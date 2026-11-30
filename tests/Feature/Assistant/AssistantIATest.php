@@ -508,3 +508,46 @@ it('ne demande pas de vocal sans Instagram, LinkedIn ni téléphone', function (
     expect($r->vocal)->toBeNull();
     Http::assertSent(fn ($req) => ! str_contains($req['system'], '"vocal"'));
 });
+
+it('redemande avec plus de place quand le modèle a tout utilisé avant d’écrire', function () {
+    Parametre::instance()->update(['anthropic_api_key' => 'sk-ant-test']);
+    Http::fake([
+        'api.anthropic.com/*' => Http::sequence()
+            ->push(['content' => [['type' => 'thinking', 'thinking' => '…']], 'stop_reason' => 'max_tokens'], 200)
+            ->push(['content' => [['type' => 'text', 'text' => 'Bonjour Claire, c’est Laurence.']], 'stop_reason' => 'end_turn'], 200),
+    ]);
+
+    $contact = Contact::factory()->create(['prenom' => 'Claire', 'instagram' => '@claire']);
+    App\Models\Email::create([
+        'contact_id' => $contact->id, 'direction' => App\Models\Email::DIRECTION_SORTANT,
+        'de' => 'l@exemple.be', 'a' => 'c@exemple.be', 'objet' => 'Journée', 'corps' => 'Bonjour',
+        'date_email' => now()->subDays(8), 'message_id' => uniqid('m', true), 'boite' => 'l@exemple.be',
+    ]);
+
+    expect((new AssistantClaude())->redigerVocalRelance($contact))->toBe('Bonjour Claire, c’est Laurence.');
+    Http::assertSent(fn ($req) => $req['max_tokens'] === 4000);
+    Http::assertSent(fn ($req) => $req['max_tokens'] === 8000);
+});
+
+it('rédige un mail de relance à partir du dernier mail envoyé (API simulée)', function () {
+    Parametre::instance()->update(['anthropic_api_key' => 'sk-ant-test']);
+    Http::fake([
+        'api.anthropic.com/*' => Http::response([
+            'content' => [['type' => 'text', 'text' => json_encode(['objet' => 'Re: Journée aura', 'corps' => 'Bonjour Claire, je reviens vers vous… Laurence'])]],
+        ], 200),
+    ]);
+
+    $contact = Contact::factory()->create(['prenom' => 'Claire']);
+    App\Models\Email::create([
+        'contact_id' => $contact->id, 'direction' => App\Models\Email::DIRECTION_SORTANT,
+        'de' => 'l@exemple.be', 'a' => 'c@exemple.be', 'objet' => 'Journée aura', 'corps' => 'La journée du 17 janvier.',
+        'date_email' => now()->subDays(8), 'message_id' => uniqid('m', true), 'boite' => 'l@exemple.be',
+    ]);
+
+    $r = (new AssistantClaude())->redigerMailRelance($contact);
+
+    expect($r->objet)->toBe('Re: Journée aura');
+    expect($r->corps)->toContain('je reviens vers vous');
+    Http::assertSent(fn ($req) => str_contains($req['system'], 'MAIL DE RELANCE')
+        && str_contains(json_encode($req['messages'], JSON_UNESCAPED_UNICODE), 'journée du 17 janvier'));
+});
