@@ -270,3 +270,35 @@ it('ignore le lien d’un encart archivé et garde l’accueil habituel', functi
     expect(Contact::where('telegram_id', '777001')->exists())->toBeFalse();
     Http::assertSent(fn ($req) => str_contains((string) $req['text'], 'Partager mon numéro'));
 });
+
+// --- Session : dernier WhatsApp des inscrits -------------------------------------
+
+it('affiche la date du dernier message WhatsApp sur la ligne de chaque inscrit', function () {
+    $this->actingAs(User::factory()->create());
+    $seance = \App\Models\Seance::create(['titre' => 'Journée aura', 'capacite' => 10]);
+
+    $claire = Contact::factory()->create(['prenom' => 'Claire', 'nom' => 'Martin']);
+    $paul = Contact::factory()->create(['prenom' => 'Paul', 'nom' => 'Leroy']);
+    $lea = Contact::factory()->create(['prenom' => 'Léa', 'nom' => 'Dubois']);
+    foreach ([$claire, $paul, $lea] as $c) {
+        $seance->inscrire($c);
+    }
+
+    // Claire : envoi noté le 20/11, discussion importée jusqu'au 25/11 → 25/11.
+    EnvoiManuel::create(['contact_id' => $claire->id, 'canal' => 'whatsapp', 'envoye_le' => Carbon::create(2026, 11, 20, 10)]);
+    \App\Models\Activite::create(['titre' => 'Échange WhatsApp du 02/11/2026 au 25/11/2026', 'type' => 'note', 'contact_id' => $claire->id, 'terminee_at' => now()]);
+    // Paul : seulement un envoi noté.
+    EnvoiManuel::create(['contact_id' => $paul->id, 'canal' => 'whatsapp', 'envoye_le' => Carbon::create(2026, 11, 18, 9)]);
+    // Léa : rien sur WhatsApp (un vocal Instagram ne compte pas).
+    EnvoiManuel::create(['contact_id' => $lea->id, 'canal' => 'instagram', 'vocal' => true, 'envoye_le' => Carbon::create(2026, 11, 19, 9)]);
+
+    $derniers = Contact::derniersWhatsapp([$claire->id, $paul->id, $lea->id]);
+    expect($derniers[$claire->id]['date']->format('d/m/Y'))->toBe('25/11/2026');
+    expect($derniers[$paul->id]['date']->format('d/m/Y'))->toBe('18/11/2026');
+    expect($derniers)->not->toHaveKey($lea->id);
+
+    Livewire::test(\App\Livewire\Sessions\Fiche::class, ['seance' => $seance])
+        ->assertSee('💬 25/11/2026')
+        ->assertSee('💬 18/11/2026')
+        ->assertDontSee('19/11/2026');
+});

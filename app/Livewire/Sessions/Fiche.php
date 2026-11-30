@@ -94,9 +94,13 @@ class Fiche extends Component
             ->sortBy(fn (Contact $c) => $c->cleTri())
             ->values();
 
+        $confirmes = $this->seance->confirmes();
+        $enAttente = $this->seance->enAttente();
+
         return view('livewire.sessions.fiche', [
-            'confirmes' => $this->seance->confirmes(),
-            'enAttente' => $this->seance->enAttente(),
+            'confirmes' => $confirmes,
+            'enAttente' => $enAttente,
+            'derniersWhatsapp' => Contact::derniersWhatsapp($confirmes->concat($enAttente)->pluck('contact_id')),
             'contactsDispo' => $contactsDispo,
             'dates' => $this->seance->dates()->get(),
         ]);

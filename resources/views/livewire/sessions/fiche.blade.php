@@ -110,8 +110,14 @@
                 <a href="{{ route('contacts.fiche', $ins->contact) }}" wire:navigate style="min-width:0;flex:1;text-decoration:none;color:inherit">
                     <div class="nm lb-truncate">{{ $ins->contact->nomComplet() }}</div>
                 </a>
-                <button type="button" wire:click="desinscrire({{ $ins->id }})" wire:confirm="Retirer cette inscription ?"
-                        class="lb-btn lb-btn-ghost" style="margin-left:auto;padding:6px 11px;font-size:12px">Désinscrire</button>
+                <div style="margin-left:auto" class="flex items-center gap-3">
+                    @php $wa = $derniersWhatsapp[$ins->contact_id] ?? null; @endphp
+                    @if ($wa)
+                        <span class="lb-muted" style="font-size:12px;white-space:nowrap" title="Dernier message WhatsApp ({{ $wa['source'] }}) le {{ $wa['date']->format('d/m/Y') }}">💬 {{ $wa['date']->format('d/m/Y') }}</span>
+                    @endif
+                    <button type="button" wire:click="desinscrire({{ $ins->id }})" wire:confirm="Retirer cette inscription ?"
+                            class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px">Désinscrire</button>
+                </div>
             </div>
         @empty
             <div class="lb-placeholder">Aucun inscrit confirmé.</div>
@@ -129,6 +135,10 @@
                         <div class="nm lb-truncate">{{ $ins->contact->nomComplet() }}</div>
                     </a>
                     <div style="margin-left:auto" class="flex items-center gap-2">
+                        @php $wa = $derniersWhatsapp[$ins->contact_id] ?? null; @endphp
+                        @if ($wa)
+                            <span class="lb-muted" style="font-size:12px;white-space:nowrap" title="Dernier message WhatsApp ({{ $wa['source'] }}) le {{ $wa['date']->format('d/m/Y') }}">💬 {{ $wa['date']->format('d/m/Y') }}</span>
+                        @endif
                         <button type="button" wire:click="promouvoir({{ $ins->id }})"
                                 class="lb-btn lb-btn-primary" style="padding:6px 11px;font-size:12px">Promouvoir</button>
                         <button type="button" wire:click="desinscrire({{ $ins->id }})" wire:confirm="Retirer cette inscription ?"

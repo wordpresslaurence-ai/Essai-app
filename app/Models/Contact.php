@@ -180,6 +180,54 @@ class Contact extends Model
         return $this->belongsTo(Encart::class, 'encart_entree_id');
     }
 
+    /**
+     * Date du dernier message WhatsApp connu de chaque contact : envoi noté à la
+     * main, ou discussion importée / échange noté sur la fiche (date de fin dans
+     * le titre « Échange WhatsApp du … au … »).
+     *
+     * @param  iterable<int>  $ids
+     * @return array<int, array{date: \Illuminate\Support\Carbon, source: string}>
+     */
+    public static function derniersWhatsapp(iterable $ids): array
+    {
+        $ids = collect($ids)->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        $resultat = [];
+        $garder = function (int $id, ?\Illuminate\Support\Carbon $date, string $source) use (&$resultat) {
+            if ($date && (! isset($resultat[$id]) || $date->greaterThan($resultat[$id]['date']))) {
+                $resultat[$id] = ['date' => $date, 'source' => $source];
+            }
+        };
+
+        EnvoiManuel::whereIn('contact_id', $ids)->where('canal', 'whatsapp')
+            ->selectRaw('contact_id, max(envoye_le) as derniere')->groupBy('contact_id')->get()
+            ->each(fn ($l) => $garder((int) $l->contact_id, \Illuminate\Support\Carbon::parse($l->derniere), 'envoi noté'));
+
+        Activite::whereIn('contact_id', $ids)->where('titre', 'like', Activite::TITRE_WHATSAPP.'%')
+            ->get(['contact_id', 'titre', 'created_at'])
+            ->each(fn ($a) => $garder((int) $a->contact_id, self::dateFinEchange((string) $a->titre) ?? $a->created_at, 'discussion WhatsApp'));
+
+        return $resultat;
+    }
+
+    /** Dernière date d'un titre « Échange WhatsApp du 02/11/2026 au 14/11/2026 » (jour/mois/année). */
+    private static function dateFinEchange(string $titre): ?\Illuminate\Support\Carbon
+    {
+        if (! preg_match_all('#(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})#', $titre, $m, PREG_SET_ORDER)) {
+            return null;
+        }
+
+        [, $jour, $mois, $annee] = end($m);
+        $annee = (int) $annee < 100 ? 2000 + (int) $annee : (int) $annee;
+
+        return checkdate((int) $mois, (int) $jour, $annee)
+            ? \Illuminate\Support\Carbon::create($annee, (int) $mois, (int) $jour)
+            : null;
+    }
+
     /** Ne souhaite plus de messages WhatsApp (ou ne plus être contacté du tout). */
     public function sansWhatsapp(): bool
     {
