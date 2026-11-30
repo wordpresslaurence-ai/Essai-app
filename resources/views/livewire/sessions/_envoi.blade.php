@@ -6,13 +6,13 @@
 </button>
 @if (filled($c->email))
     <button type="button" class="lb-btn lb-btn-ghost"
-            x-on:click="window.location.href = 'mailto:' + @js($c->email) + '?subject=' + encodeURIComponent($refs.objet.value) + '&body=' + encodeURIComponent($refs.corps.value)">
+            x-on:click="$wire.canalEnvoi = 'mail'; window.location.href = 'mailto:' + @js($c->email) + '?subject=' + encodeURIComponent($refs.objet.value) + '&body=' + encodeURIComponent($refs.corps.value)">
         Ouvrir ma messagerie
     </button>
 @endif
 @if ($whatsapp)
     <button type="button" class="lb-btn lb-btn-ghost"
-            x-on:click="window.open('https://wa.me/' + @js($whatsapp) + '?text=' + encodeURIComponent($refs.corps.value), '_blank')">
+            x-on:click="$wire.canalEnvoi = 'whatsapp'; window.open('https://wa.me/' + @js($whatsapp) + '?text=' + encodeURIComponent($refs.corps.value), '_blank')">
         Ouvrir WhatsApp
     </button>
 @endif

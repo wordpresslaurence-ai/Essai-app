@@ -303,3 +303,50 @@ it('affiche la date du dernier message WhatsApp sur la ligne de chaque inscrit',
         ->assertDontSee('19/11/2026')
         ->assertSee('Aucun message WhatsApp noté ni importé');
 });
+
+it('reprend les messages WhatsApp envoyés depuis les pages de la session', function () {
+    $this->actingAs(User::factory()->create());
+    $seance = \App\Models\Seance::create(['titre' => 'AURA &CHAKRA', 'capacite' => 10]);
+    $aude = Contact::factory()->create(['prenom' => 'Aude', 'nom' => 'Vanhee', 'telephone' => '0470 11 22 33']);
+    $nelly = Contact::factory()->create(['prenom' => 'Nelly', 'nom' => 'Navarro', 'telephone' => '0470 44 55 66']);
+    $edith = Contact::factory()->create(['prenom' => 'Édith', 'nom' => 'Bessaï']);
+    foreach ([$aude, $nelly, $edith] as $c) {
+        $seance->inscrire($c);
+    }
+
+    // « Message aux inscrits » : ouvert dans WhatsApp pour Aude.
+    Carbon::setTestNow(Carbon::create(2026, 11, 28, 10));
+    Livewire::test(\App\Livewire\Sessions\MessageInscrits::class, ['seance' => $seance])
+        ->set('message', 'Bonjour {prenom}')
+        ->call('marquerEnvoye', $aude->id);
+
+    // Suivi d'une autre session envoyé par WhatsApp à Nelly, et un suivi par mail à Édith.
+    Carbon::setTestNow(Carbon::create(2026, 11, 29, 10));
+    \App\Models\Activite::create(['titre' => 'Suivi envoyé : Atelier '.\App\Models\Activite::SUFFIXE_WHATSAPP, 'type' => 'email', 'contact_id' => $nelly->id, 'terminee_at' => now()]);
+    \App\Models\Activite::create(['titre' => 'Suivi envoyé : Atelier', 'type' => 'email', 'contact_id' => $edith->id, 'terminee_at' => now()]);
+    Carbon::setTestNow();
+
+    $derniers = Contact::derniersWhatsapp([$aude->id, $nelly->id, $edith->id]);
+    expect($derniers[$aude->id]['date']->format('d/m/Y'))->toBe('28/11/2026');
+    expect($derniers[$nelly->id]['date']->format('d/m/Y'))->toBe('29/11/2026');
+    expect($derniers)->not->toHaveKey($edith->id);
+
+    Livewire::test(\App\Livewire\Sessions\Fiche::class, ['seance' => $seance])
+        ->assertSee('💬 28/11/2026')
+        ->assertSee('💬 29/11/2026');
+});
+
+it('indique « (WhatsApp) » dans la trace quand le message est parti par WhatsApp', function () {
+    $this->actingAs(User::factory()->create());
+    $seance = \App\Models\Seance::create(['titre' => 'Journée', 'capacite' => 10, 'date_debut' => now()->subDays(2)]);
+    $marie = Contact::factory()->create(['prenom' => 'Marie', 'telephone' => '0470 11 22 33']);
+    $ins = $seance->inscrire($marie);
+
+    Livewire::test(\App\Livewire\Sessions\Suivi::class, ['seance' => $seance])
+        ->call('preparer', $ins->id)
+        ->set('canalEnvoi', 'whatsapp')
+        ->call('marquerEnvoye');
+
+    expect(\App\Models\Activite::where('contact_id', $marie->id)->where('titre', 'Suivi envoyé : Journée (WhatsApp)')->exists())->toBeTrue();
+    expect(Contact::derniersWhatsapp([$marie->id]))->toHaveKey($marie->id);
+});

@@ -20,6 +20,7 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class Avis extends Component
 {
+    use \App\Livewire\Concerns\CanalEnvoi;
     public Seance $seance;
 
     public ?int $ouverteId = null;
@@ -99,7 +100,7 @@ class Avis extends Component
         $inscription->update(['avis_demande_le' => now()]);
 
         Activite::create([
-            'titre' => 'Demande d’avis envoyée : '.$this->seance->titre,
+            'titre' => $this->titreAvecCanal('Demande d’avis envoyée : '.$this->seance->titre),
             'type' => Activite::TYPE_EMAIL,
             'contact_id' => $inscription->contact_id,
             'terminee_at' => now(),

@@ -105,10 +105,10 @@
                                 <span x-show="!copie">Copier</span><span x-show="copie" x-cloak>Copié ✓</span>
                             </button>
                             @if ($l['mail'])
-                                <a href="{{ $l['mail'] }}" wire:click="marquerRenouvellement({{ $l['inscription']->id }})" class="lb-btn lb-btn-ghost" style="padding:7px 13px;font-size:12.5px;text-decoration:none">Ouvrir ma messagerie</a>
+                                <a href="{{ $l['mail'] }}" wire:click="marquerRenouvellement({{ $l['inscription']->id }}, 'mail')" class="lb-btn lb-btn-ghost" style="padding:7px 13px;font-size:12.5px;text-decoration:none">Ouvrir ma messagerie</a>
                             @endif
                             @if ($l['whatsapp'])
-                                <a href="{{ $l['whatsapp'] }}" target="_blank" rel="noopener" wire:click="marquerRenouvellement({{ $l['inscription']->id }})" class="lb-btn lb-btn-primary" style="padding:7px 13px;font-size:12.5px;text-decoration:none">Ouvrir WhatsApp</a>
+                                <a href="{{ $l['whatsapp'] }}" target="_blank" rel="noopener" wire:click="marquerRenouvellement({{ $l['inscription']->id }}, 'whatsapp')" class="lb-btn lb-btn-primary" style="padding:7px 13px;font-size:12.5px;text-decoration:none">Ouvrir WhatsApp</a>
                             @endif
                         </div>
                     </div>

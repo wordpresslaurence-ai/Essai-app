@@ -18,6 +18,7 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class Suivi extends Component
 {
+    use \App\Livewire\Concerns\CanalEnvoi;
     public Seance $seance;
 
     public ?int $ouverteId = null;
@@ -110,7 +111,7 @@ class Suivi extends Component
         $inscription->update(['suivi_envoye_le' => now(), 'suivi_cree_le' => $inscription->suivi_cree_le ?? now()]);
 
         Activite::create([
-            'titre' => 'Suivi envoyé : '.$this->seance->titre,
+            'titre' => $this->titreAvecCanal('Suivi envoyé : '.$this->seance->titre),
             'type' => Activite::TYPE_EMAIL,
             'contact_id' => $inscription->contact_id,
             'terminee_at' => now(),

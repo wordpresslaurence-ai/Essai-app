@@ -25,6 +25,7 @@ use Throwable;
 #[Layout('layouts.app')]
 class Invitations extends Component
 {
+    use \App\Livewire\Concerns\CanalEnvoi;
     /** Nombre de contacts proposés à l'ajout par écran. */
     public const LIMITE_CANDIDATS = 50;
 
@@ -281,7 +282,7 @@ class Invitations extends Component
         $invitation->update($maj);
 
         Activite::create([
-            'titre' => ($estRelance ? 'Relance envoyée : ' : 'Invitation envoyée : ').$this->seance->titre,
+            'titre' => $this->titreAvecCanal(($estRelance ? 'Relance envoyée : ' : 'Invitation envoyée : ').$this->seance->titre),
             'type' => Activite::TYPE_EMAIL,
             'contact_id' => $invitation->contact_id,
             'terminee_at' => now(),

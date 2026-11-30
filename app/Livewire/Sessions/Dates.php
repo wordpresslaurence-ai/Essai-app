@@ -22,6 +22,7 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class Dates extends Component
 {
+    use \App\Livewire\Concerns\CanalEnvoi;
     public Seance $seance;
 
     /** Date dont le panneau de message est ouvert. */
@@ -153,7 +154,7 @@ class Dates extends Component
      * Appelé au clic sur « Ouvrir WhatsApp » ou « Ouvrir ma messagerie ». Pour un
      * enregistrement, l'envoi est daté et gardé dans l'historique du contact.
      */
-    public function marquer(int $inscriptionId): void
+    public function marquer(int $inscriptionId, string $canal = ''): void
     {
         $date = $this->dateId ? $this->date($this->dateId) : null;
         $inscription = $this->inscrits()->firstWhere('id', $inscriptionId);
@@ -162,6 +163,17 @@ class Dates extends Component
         }
 
         if ($this->mode === 'rappel') {
+            // Rappel parti par WhatsApp : une trace sur la fiche (date du dernier WhatsApp).
+            if ($canal === 'whatsapp' && ! in_array($inscription->id, $this->ouverts, true)) {
+                Activite::create([
+                    'titre' => $this->titreAvecCanal('Rappel envoyé : '.$this->seance->titre, $canal),
+                    'type' => Activite::TYPE_NOTE,
+                    'contact_id' => $inscription->contact_id,
+                    'terminee_at' => now(),
+                    'notes' => $this->texte($inscription, $date),
+                ]);
+            }
+
             $this->ouverts = array_values(array_unique([...$this->ouverts, $inscription->id]));
 
             // Le rappel est en cours d'envoi : la tâche de la veille se clôture.
@@ -179,7 +191,7 @@ class Dates extends Component
         $ligne->save();
 
         Activite::create([
-            'titre' => 'Enregistrement envoyé : '.$this->seance->titre,
+            'titre' => $this->titreAvecCanal('Enregistrement envoyé : '.$this->seance->titre, $canal),
             'type' => Activite::TYPE_NOTE,
             'contact_id' => $inscription->contact_id,
             'terminee_at' => now(),

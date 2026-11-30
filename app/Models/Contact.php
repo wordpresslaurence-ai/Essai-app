@@ -182,7 +182,9 @@ class Contact extends Model
 
     /**
      * Date du dernier message WhatsApp connu de chaque contact : envoi noté à la
-     * main, ou discussion importée / échange noté sur la fiche (date de fin dans
+     * main, message ouvert dans WhatsApp depuis une page de session (« Message aux
+     * inscrits », invitation, suivi, rappel…), ou discussion importée / échange
+     * noté sur la fiche (date de fin dans
      * le titre « Échange WhatsApp du … au … »).
      *
      * @param  iterable<int>  $ids
@@ -206,9 +208,14 @@ class Contact extends Model
             ->selectRaw('contact_id, max(envoye_le) as derniere')->groupBy('contact_id')->get()
             ->each(fn ($l) => $garder((int) $l->contact_id, \Illuminate\Support\Carbon::parse($l->derniere), 'envoi noté'));
 
-        Activite::whereIn('contact_id', $ids)->where('titre', 'like', Activite::TITRE_WHATSAPP.'%')
+        Activite::whereIn('contact_id', $ids)
+            ->where(fn ($q) => $q->where('titre', 'like', Activite::TITRE_WHATSAPP.'%')
+                ->orWhere('titre', 'like', Activite::TITRE_MESSAGE_WHATSAPP.'%')
+                ->orWhere('titre', 'like', '%'.Activite::SUFFIXE_WHATSAPP))
             ->get(['contact_id', 'titre', 'created_at'])
-            ->each(fn ($a) => $garder((int) $a->contact_id, self::dateFinEchange((string) $a->titre) ?? $a->created_at, 'discussion WhatsApp'));
+            ->each(fn ($a) => str_starts_with((string) $a->titre, Activite::TITRE_WHATSAPP)
+                ? $garder((int) $a->contact_id, self::dateFinEchange((string) $a->titre) ?? $a->created_at, 'discussion WhatsApp')
+                : $garder((int) $a->contact_id, $a->created_at, 'message envoyé depuis le CRM : '.$a->titre));
 
         return $resultat;
     }

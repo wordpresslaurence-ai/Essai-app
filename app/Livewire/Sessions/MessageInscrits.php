@@ -88,7 +88,7 @@ class MessageInscrits extends Component
         }
 
         Activite::create([
-            'titre' => 'Message WhatsApp : '.$this->seance->titre,
+            'titre' => Activite::TITRE_MESSAGE_WHATSAPP.' '.$this->seance->titre,
             'type' => Activite::TYPE_NOTE,
             'contact_id' => $contactId,
             'terminee_at' => now(),

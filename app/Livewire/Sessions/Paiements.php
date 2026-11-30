@@ -20,6 +20,7 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class Paiements extends Component
 {
+    use \App\Livewire\Concerns\CanalEnvoi;
     public Seance $seance;
 
     /** Inscription dont le formulaire « noter un paiement » est ouvert. */
@@ -201,7 +202,7 @@ class Paiements extends Component
         }
 
         Activite::create([
-            'titre' => 'Rappel de paiement envoyé : '.$this->seance->titre,
+            'titre' => $this->titreAvecCanal('Rappel de paiement envoyé : '.$this->seance->titre),
             'type' => Activite::TYPE_EMAIL,
             'contact_id' => $inscription->contact_id,
             'terminee_at' => now(),

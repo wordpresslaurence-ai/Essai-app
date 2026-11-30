@@ -22,6 +22,7 @@ use Throwable;
 #[Layout('layouts.app')]
 class Acces extends Component
 {
+    use \App\Livewire\Concerns\CanalEnvoi;
     public Seance $seance;
 
     public ?string $erreur = null;
@@ -175,7 +176,7 @@ class Acces extends Component
         $inscription->update(['acces_envoye_le' => now()]);
 
         Activite::create([
-            'titre' => 'Accès Telegram envoyé : '.$this->seance->titre,
+            'titre' => $this->titreAvecCanal('Accès Telegram envoyé : '.$this->seance->titre),
             'type' => Activite::TYPE_NOTE,
             'contact_id' => $inscription->contact_id,
             'terminee_at' => now(),
@@ -218,7 +219,7 @@ class Acces extends Component
         $this->reset(['renouvellement', 'messageRenouvellement', 'ouverts']);
     }
 
-    public function marquerRenouvellement(int $id): void
+    public function marquerRenouvellement(int $id, string $canal = ''): void
     {
         $inscription = $this->inscription($id);
         if (! $inscription || trim($this->messageRenouvellement) === '') {
@@ -229,7 +230,7 @@ class Acces extends Component
             $this->ouverts[] = $inscription->id;
 
             Activite::create([
-                'titre' => 'Proposition de renouvellement : '.$this->seance->titre,
+                'titre' => $this->titreAvecCanal('Proposition de renouvellement : '.$this->seance->titre, $canal),
                 'type' => Activite::TYPE_NOTE,
                 'contact_id' => $inscription->contact_id,
                 'terminee_at' => now(),

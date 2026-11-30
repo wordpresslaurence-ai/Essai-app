@@ -30,6 +30,12 @@ class Activite extends Model
     /** Début du titre des notes d'échange WhatsApp (reprises par l'assistant). */
     public const TITRE_WHATSAPP = 'Échange WhatsApp';
 
+    /** Fin du titre d'un message de session parti par WhatsApp (« Suivi envoyé : … (WhatsApp) »). */
+    public const SUFFIXE_WHATSAPP = '(WhatsApp)';
+
+    /** Début du titre des messages envoyés aux inscrits depuis « Message aux inscrits ». */
+    public const TITRE_MESSAGE_WHATSAPP = 'Message WhatsApp :';
+
     protected $fillable = [
         'titre',
         'type',
