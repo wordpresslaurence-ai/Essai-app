@@ -29,6 +29,7 @@ class Parametre extends Model
         'telegram_secret',
         'telegram_robot',
         'telegram_branchement',
+        'whatsapp_numero',
     ];
 
     /** Valeurs par défaut au niveau du modèle (reflétées dès la création). */
@@ -77,5 +78,16 @@ class Parametre extends Model
     public function estConfigure(): bool
     {
         return filled($this->secret('anthropic_api_key'));
+    }
+
+    /** Le numéro WhatsApp Business au format international (chiffres seuls), ou null. */
+    public function numeroWhatsappProfessionnel(): ?string
+    {
+        $brut = trim((string) $this->whatsapp_numero);
+        if ($brut === '') {
+            return null;
+        }
+
+        return (new Contact(['telephone' => $brut]))->numeroWhatsapp();
     }
 }

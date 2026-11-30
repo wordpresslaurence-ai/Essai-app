@@ -32,11 +32,20 @@ class ClientTelegram
      * @param  array<string, mixed>  $donnees
      * @return array<string, mixed>|bool Le champ « result » de la réponse.
      */
-    private function appeler(string $methode, array $donnees = []): array|bool
+    private function appeler(string $methode, array $donnees = [], ?array $fichier = null): array|bool
     {
         try {
-            $reponse = Http::timeout(10)->connectTimeout(5)->asJson()
-                ->post('https://api.telegram.org/bot'.$this->jeton().'/'.$methode, $donnees);
+            $url = 'https://api.telegram.org/bot'.$this->jeton().'/'.$methode;
+
+            if ($fichier !== null) {
+                // Envoi d'un fichier : formulaire multipart, les tableaux en JSON.
+                $champs = array_map(fn ($v) => is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : (string) $v, $donnees);
+                $reponse = Http::timeout(30)->connectTimeout(5)
+                    ->attach($fichier['champ'], $fichier['contenu'], $fichier['nom'])
+                    ->post($url, $champs);
+            } else {
+                $reponse = Http::timeout(10)->connectTimeout(5)->asJson()->post($url, $donnees);
+            }
         } catch (RuntimeException $e) {
             throw $e;
         } catch (\Throwable) {
@@ -151,6 +160,26 @@ class ClientTelegram
         }
 
         $resultat = $this->appeler('sendMessage', $donnees);
+
+        return is_array($resultat) && isset($resultat['message_id']) ? (string) $resultat['message_id'] : null;
+    }
+
+    /**
+     * Envoie une photo (contenu binaire), avec sa légende et ses boutons.
+     *
+     * @param  array<string, mixed>|null  $clavier
+     */
+    public function envoyerPhoto(string $chatId, string $contenu, string $nomFichier, ?string $legende = null, ?array $clavier = null): ?string
+    {
+        $donnees = ['chat_id' => $chatId];
+        if (filled($legende)) {
+            $donnees['caption'] = mb_substr((string) $legende, 0, 1024);
+        }
+        if ($clavier !== null) {
+            $donnees['reply_markup'] = $clavier;
+        }
+
+        $resultat = $this->appeler('sendPhoto', $donnees, ['champ' => 'photo', 'contenu' => $contenu, 'nom' => $nomFichier]);
 
         return is_array($resultat) && isset($resultat['message_id']) ? (string) $resultat['message_id'] : null;
     }

@@ -216,11 +216,20 @@
                 <span class="lb-tag" style="background:var(--mint-tint);color:var(--mint-deep)">Envoyé</span>
                 <a href="{{ route('contacts.fiche', $ligne['contact']) }}" wire:navigate style="min-width:0;flex:1;text-decoration:none;color:inherit">
                     <div class="nm lb-truncate">{{ $ligne['contact']->nomComplet() }}</div>
-                    <div class="mt lb-truncate">{{ $ligne['dernier']->objet ?: '(sans objet)' }}</div>
+                    <div class="mt lb-truncate">{{ $ligne['libelle'] }}</div>
                 </a>
                 <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex:none">
-                    <span class="lb-muted" style="font-size:12px;white-space:nowrap">{{ $ligne['dernier']->date_email?->translatedFormat('d/m/Y') }}</span>
+                    @if ($ligne['envois'] >= 2)
+                        <span class="lb-tag" style="{{ $ligne['envois'] >= 3 ? 'background:var(--terra-tint);color:var(--terra)' : 'background:var(--gold-tint);color:var(--accent)' }}"
+                              title="{{ $ligne['envois'] }} messages envoyés sans réponse{{ $ligne['envois'] >= 3 ? ' : peut-être le moment de lâcher prise' : '' }}">{{ $ligne['envois'] }} envois sans réponse</span>
+                    @endif
+                    <span class="lb-muted" style="font-size:12px;white-space:nowrap">{{ $ligne['date']?->translatedFormat('d/m/Y') }}</span>
                     @php $cid = $ligne['contact']->id; @endphp
+                    @if ($ligne['contact']->numeroWhatsapp() && ! $ligne['contact']->sansWhatsapp())
+                        <button type="button" wire:click="preparerWhatsapp({{ $cid }})"
+                                title="Préparer un message WhatsApp (encart), envoyé par toi"
+                                class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px;white-space:nowrap">💬 WhatsApp</button>
+                    @endif
                     @if (filled($ligne['contact']->email))
                         <button type="button" wire:click="preparerMailRelance({{ $cid }})"
                                 wire:loading.attr="disabled" wire:target="preparerMailRelance({{ $cid }})"
@@ -277,9 +286,24 @@
                                 @endif
                             @endforeach
                         </div>
+                        <div class="flex flex-wrap items-center gap-2" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+                            <span class="lb-muted" style="font-size:12px">Une fois envoyé :</span>
+                            @foreach (array_keys($ligne['contact']->canauxVocal()) as $canal)
+                                @php $cleCanal = strtolower($canal); @endphp
+                                <button type="button" wire:click="noterEnvoiManuel('{{ $cleCanal }}', true)" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px">✓ Vocal envoyé sur {{ $canal }}</button>
+                            @endforeach
+                        </div>
+                        @if ($waNote)
+                            <div class="lb-alert lb-alert-success" style="margin-top:8px;font-size:12.5px">{{ $waNote }}</div>
+                        @endif
                         <p class="lb-muted" style="font-size:11.5px;margin-top:6px">
                             Lis-le une ou deux fois à voix haute, puis enregistre-le avec tes mots : un vocal un peu imparfait sonne plus vrai qu'un texte récité.
                         </p>
+                    @elseif ($relanceMode === 'whatsapp')
+                        <div class="lb-label">💬 WhatsApp pour {{ $ligne['contact']->nomComplet() }}</div>
+                        <div style="margin-top:8px">
+                            @include('livewire.partials.envoi-whatsapp', ['contact' => $ligne['contact'], 'encarts' => $encarts])
+                        </div>
                     @elseif ($relanceMode === 'mail' && $mailCorps !== null)
                         <div class="lb-label">✉️ Mail de relance pour {{ $ligne['contact']->nomComplet() }}</div>
                         <label class="lb-label" style="font-weight:500;color:var(--text-muted);margin-top:8px">Objet</label>

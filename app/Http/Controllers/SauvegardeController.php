@@ -57,6 +57,8 @@ class SauvegardeController extends Controller
             'radars_site' => \App\Models\RadarSite::all()->toArray(),
             'invitations' => \App\Models\Invitation::all()->toArray(),
             'modeles_message' => \App\Models\ModeleMessage::all()->toArray(),
+            'encarts' => \App\Models\Encart::all()->toArray(),
+            'envois_manuels' => \App\Models\EnvoiManuel::all()->toArray(),
         ];
     }
 

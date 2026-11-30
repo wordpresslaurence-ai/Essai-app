@@ -23,6 +23,8 @@ use Throwable;
 #[Layout('layouts.app')]
 class Brief extends Component
 {
+    use \App\Livewire\Concerns\EnvoiWhatsapp;
+
     /** Pôle sur lequel filtrer les listes (null/vide = tous les pôles). */
     public ?string $poleFiltre = null;
 
@@ -41,7 +43,7 @@ class Brief extends Component
     /** Relance préparée sous un contact « à relancer » : par vocal ou par mail. */
     public ?int $relanceContactId = null;
 
-    /** 'vocal' ou 'mail'. */
+    /** 'vocal', 'mail' ou 'whatsapp'. */
     public ?string $relanceMode = null;
 
     public ?string $vocalTexte = null;
@@ -342,7 +344,26 @@ class Brief extends Component
 
     public function fermerRelance(): void
     {
-        $this->reset('relanceContactId', 'relanceMode', 'vocalTexte', 'mailObjet', 'mailCorps', 'relanceErreur', 'brouillonDepose');
+        $this->reset('relanceContactId', 'relanceMode', 'vocalTexte', 'mailObjet', 'mailCorps', 'relanceErreur', 'brouillonDepose', 'waEncartId', 'waTexte', 'waNote');
+    }
+
+    /** Ouvre la préparation d'un message WhatsApp (encart + texte), envoyé à la main. */
+    public function preparerWhatsapp(int $contactId): void
+    {
+        $this->ouvrirRelance($contactId, 'whatsapp', fn () => null);
+    }
+
+    /** L'envoi noté repousse la relance : la ligne quitte la liste, le message s'affiche en haut. */
+    protected function apresEnvoiManuel(): void
+    {
+        $nom = $this->contactWhatsapp()?->nomComplet();
+        session()->flash('message', $this->waNote.($nom ? ' ('.$nom.')' : ''));
+        $this->fermerRelance();
+    }
+
+    protected function contactWhatsapp(): ?Contact
+    {
+        return $this->relanceContactId ? Contact::find($this->relanceContactId) : null;
     }
 
     /**
@@ -502,6 +523,7 @@ class Brief extends Component
                 ->whereIn('statut', \App\Models\Contenu::A_PREPARER)
                 ->where('date_prevue', '<=', now()->addDays(7)->toDateString())
                 ->orderBy('date_prevue')->limit(20)->get(),
+            'encarts' => $this->relanceMode === 'whatsapp' ? $this->encartsWhatsapp() : collect(),
             'questionsTelegram' => \App\Models\MessageTelegram::with('contact')
                 ->where('sens', \App\Models\MessageTelegram::ENTRANT)
                 ->whereNull('traite_le')->whereNotNull('contact_id')

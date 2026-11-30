@@ -143,6 +143,9 @@ class Contact extends Model
         'adresse_code_postal',
         'adresse_ville',
         'adresse_pays',
+        'encart_entree_id',
+        'whatsapp_accord_source',
+        'whatsapp_accord_le',
         // Champs « système » volontairement HORS fillable (jamais remplis depuis
         // une entrée utilisateur) : archived_at, newsletter_exporte_le, a_la_une.
         // Ils sont posés explicitement par leurs méthodes dédiées (forceFill).
@@ -158,10 +161,30 @@ class Contact extends Model
             'capacite' => 'integer',
             'a_la_une' => 'boolean',
             'suivi_pause_le' => 'datetime',
+            'whatsapp_accord_le' => 'date',
+            'whatsapp_stop_le' => 'datetime',
         ];
     }
 
     // --- Relations -----------------------------------------------------------
+
+    /** Envois faits à la main hors e-mail (WhatsApp, vocal Instagram…), du plus récent au plus ancien. */
+    public function envoisManuels(): HasMany
+    {
+        return $this->hasMany(EnvoiManuel::class)->orderByDesc('envoye_le')->orderByDesc('id');
+    }
+
+    /** L'encart (pub, lien, QR code) par lequel ce contact est arrivé. */
+    public function encartEntree(): BelongsTo
+    {
+        return $this->belongsTo(Encart::class, 'encart_entree_id');
+    }
+
+    /** Ne souhaite plus de messages WhatsApp (ou ne plus être contacté du tout). */
+    public function sansWhatsapp(): bool
+    {
+        return $this->whatsapp_stop_le !== null || (bool) $this->ne_plus_contacter;
+    }
 
     /** L'entreprise à laquelle cette personne est rattachée. */
     public function entreprise(): BelongsTo

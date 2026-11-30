@@ -6,6 +6,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('prospection.radar') }}" class="lb-btn lb-btn-ghost" wire:navigate>Radar sites web</a>
+            <a href="{{ route('prospection.encarts') }}" class="lb-btn lb-btn-ghost" wire:navigate>Encarts &amp; liens d'entrée</a>
             <a href="{{ route('prospection.creer') }}" class="lb-btn lb-btn-primary" wire:navigate>+ Nouvelle recherche</a>
         </div>
     </div>

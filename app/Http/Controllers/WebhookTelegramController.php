@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CanalTelegram;
 use App\Models\Contact;
+use App\Models\Encart;
 use App\Models\Inscription;
 use App\Models\Contenu;
 use App\Models\MessageTelegram;
@@ -13,6 +14,7 @@ use App\Models\Parametre;
 use App\Services\Telegram\ClientTelegram;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
@@ -90,6 +92,16 @@ class WebhookTelegramController extends Controller
 
         // « /start <jeton> » : la personne ouvre son lien personnel, on relie son compte à sa fiche.
         if (preg_match('/^\/start(?:\s+(\S+))?/', $texte, $m)) {
+            // Lien d'entrée d'un encart (pub, bio, QR code) : on envoie l'encart et on crée la fiche.
+            if (isset($m[1]) && str_starts_with($m[1], Encart::PREFIXE_TELEGRAM)) {
+                $encart = Encart::actifs()->where('code', substr($m[1], strlen(Encart::PREFIXE_TELEGRAM)))->first();
+                if ($encart) {
+                    $this->accueillirParEncart($telegram, $encart, $message, $contact ?? $this->contactParCanal($userId), $chatId, $expediteur);
+
+                    return response()->json(['ok' => true]);
+                }
+            }
+
             $parLien = isset($m[1]) ? Contact::where('telegram_jeton_lien', $m[1])->first() : null;
             $reconnu = $parLien ?? $contact ?? $this->contactParCanal($userId);
 
@@ -236,6 +248,61 @@ class WebhookTelegramController extends Controller
             ['chat_id' => (string) $chat['id']],
             ['titre' => isset($chat['title']) ? mb_substr((string) $chat['title'], 0, 255) : null, 'type' => (string) $chat['type'], 'actif' => $actif],
         );
+    }
+
+    /**
+     * Quelqu'un ouvre le lien d'entrée d'un encart : sa fiche est créée (ou
+     * retrouvée), sa demande arrive dans « Questions reçues sur Telegram », et le
+     * robot lui envoie l'encart (image, texte, bouton du lien).
+     *
+     * @param  array<string, mixed>  $message
+     */
+    private function accueillirParEncart(ClientTelegram $telegram, Encart $encart, array $message, ?Contact $contact, string $chatId, string $expediteur): void
+    {
+        $prenom = trim((string) data_get($message, 'from.first_name', ''));
+
+        if (! $contact) {
+            $nom = trim((string) data_get($message, 'from.last_name', ''));
+            $pseudo = (string) data_get($message, 'from.username', '');
+            $contact = Contact::create([
+                'type' => Contact::TYPE_PERSONNE,
+                'prenom' => $prenom !== '' ? $prenom : null,
+                'nom' => $nom !== '' ? $nom : ($pseudo !== '' ? '@'.$pseudo : 'Contact Telegram'),
+                'origine' => 'autre_reseau',
+                'origine_precision' => 'Telegram, lien « '.$encart->nom.' »',
+                'url_profil' => $pseudo !== '' ? 'https://t.me/'.$pseudo : null,
+                'encart_entree_id' => $encart->id,
+            ]);
+        } elseif ($contact->encart_entree_id === null) {
+            $contact->update(['encart_entree_id' => $encart->id]);
+        }
+
+        $this->relier($contact, $chatId, $expediteur);
+
+        MessageTelegram::firstOrCreate(
+            ['chat_id' => $chatId, 'sens' => MessageTelegram::ENTRANT, 'telegram_message_id' => (string) data_get($message, 'message_id')],
+            ['contact_id' => $contact->id, 'type' => 'texte', 'texte' => 'A demandé « '.$encart->nom.' » (lien d’entrée)', 'expediteur' => $expediteur ?: null],
+        );
+
+        $texte = $encart->textePour($contact->prenom ?: $prenom);
+        $clavier = filled($encart->lien_url)
+            ? ['inline_keyboard' => [[['text' => $encart->lien_libelle ?: 'En savoir plus', 'url' => $encart->lien_url]]]]
+            : null;
+
+        try {
+            if (filled($encart->image) && Storage::disk('local')->exists($encart->image)) {
+                $longue = mb_strlen($texte) > 1024;
+                $telegram->envoyerPhoto($chatId, Storage::disk('local')->get($encart->image), basename($encart->image),
+                    $longue ? null : $texte, $longue ? null : $clavier);
+                if ($longue) {
+                    $telegram->envoyer($chatId, $texte, $clavier);
+                }
+            } else {
+                $telegram->envoyer($chatId, $texte, $clavier);
+            }
+        } catch (Throwable) {
+            // Sans gravité : la demande est enregistrée, Laurence peut répondre depuis la fiche.
+        }
     }
 
     /** Relie un compte Telegram à une fiche, et lui rattache ses messages déjà reçus. */

@@ -635,6 +635,62 @@
                     </p>
                 @endif
             </div>
+
+            {{-- WhatsApp léger (brique 019) : encart, envoi à la main, historique, accord --}}
+            <div id="whatsapp" class="lb-card" style="padding:20px;scroll-margin-top:16px">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="lb-h3" style="font-size:19px">WhatsApp</h3>
+                    @if ($contact->whatsapp_stop_le)
+                        <button type="button" wire:click="reprendreWhatsapp" class="lb-accent" style="font-size:12px;background:none;border:0;cursor:pointer">Réautoriser WhatsApp</button>
+                    @elseif (! $contact->ne_plus_contacter)
+                        <button type="button" wire:click="arreterWhatsapp" wire:confirm="Ce contact ne souhaite plus de messages WhatsApp ? Les boutons WhatsApp disparaîtront de sa fiche et des relances."
+                                class="lb-accent" style="font-size:12px;background:none;border:0;cursor:pointer">Ne plus lui écrire sur WhatsApp</button>
+                    @endif
+                </div>
+
+                <div style="margin-top:10px">
+                    @include('livewire.partials.envoi-whatsapp', ['contact' => $contact, 'encarts' => $encarts])
+                </div>
+
+                @if ($envoisManuels->isNotEmpty())
+                    <div style="margin-top:14px">
+                        <div class="lb-label" style="font-size:12.5px">Envois notés (hors e-mail)</div>
+                        @foreach ($envoisManuels as $envoi)
+                            <div class="flex items-center gap-2" style="font-size:12.5px;margin-top:4px" wire:key="envoi-{{ $envoi->id }}">
+                                <span class="lb-muted" style="width:6.5rem;flex:none">{{ $envoi->envoye_le->format('d/m/Y H:i') }}</span>
+                                <span style="flex:1;min-width:0" class="lb-truncate" title="{{ $envoi->texte }}">{{ $envoi->resume() }}</span>
+                                <button type="button" wire:click="supprimerEnvoiManuel({{ $envoi->id }})" wire:confirm="Retirer cet envoi de l'historique ?"
+                                        class="lb-muted" style="font-size:12px;background:none;border:0;cursor:pointer" title="Retirer (noté par erreur)">✕</button>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <details style="margin-top:14px" @if ($contact->whatsapp_accord_source || $contact->encart_entree_id) open @endif>
+                    <summary class="lb-label" style="font-size:12.5px;cursor:pointer">Accord et provenance</summary>
+                    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));margin-top:8px">
+                        <div>
+                            <label class="lb-label" style="font-weight:500;color:var(--text-muted);font-size:12px">Accord pour WhatsApp : comment ?</label>
+                            <input type="text" wire:model="accordSource" class="lb-field" style="margin-top:4px" placeholder="M'a écrit après la pub, salon, formulaire…">
+                        </div>
+                        <div>
+                            <label class="lb-label" style="font-weight:500;color:var(--text-muted);font-size:12px">Le</label>
+                            <input type="date" wire:model="accordLe" class="lb-field" style="margin-top:4px">
+                        </div>
+                        <div>
+                            <label class="lb-label" style="font-weight:500;color:var(--text-muted);font-size:12px">Arrivé par l'encart</label>
+                            <select wire:model="encartEntreeId" class="lb-field" style="margin-top:4px">
+                                <option value="">—</option>
+                                @foreach (\App\Models\Encart::orderBy('nom')->get() as $e)
+                                    <option value="{{ $e->id }}">{{ $e->nom }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <button type="button" wire:click="enregistrerSuiviWhatsapp" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px;margin-top:8px">Enregistrer</button>
+                    <p class="lb-muted" style="font-size:11.5px;margin-top:6px">Un numéro trouvé en ligne n'est pas un accord : écris en priorité à ceux qui t'ont écrit ou donné leur numéro.</p>
+                </details>
+            </div>
         </div>
 
         {{-- ===================== Colonne latérale ===================== --}}

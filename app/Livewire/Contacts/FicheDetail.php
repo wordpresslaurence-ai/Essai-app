@@ -18,7 +18,15 @@ use Throwable;
 #[Layout('layouts.app')]
 class FicheDetail extends Component
 {
+    use \App\Livewire\Concerns\EnvoiWhatsapp;
     use WithFileUploads;
+
+    // WhatsApp léger : accord, arrivée par un encart
+    public string $accordSource = '';
+
+    public string $accordLe = '';
+
+    public string $encartEntreeId = '';
 
     public Contact $contact;
 
@@ -74,6 +82,9 @@ class FicheDetail extends Component
     {
         $this->contact = $contact;
         $this->offreCategorieId = $contact->categorie_id ? (string) $contact->categorie_id : null;
+        $this->accordSource = (string) $contact->whatsapp_accord_source;
+        $this->accordLe = (string) $contact->whatsapp_accord_le?->toDateString();
+        $this->encartEntreeId = (string) $contact->encart_entree_id;
 
         // Arrivée depuis le radar « sites web » : angle et offre déjà choisis.
         $angle = request()->query('angle');
@@ -772,6 +783,45 @@ class FicheDetail extends Component
         return $this->redirect(route('contacts.index'), navigate: true);
     }
 
+    protected function contactWhatsapp(): ?Contact
+    {
+        return $this->contact;
+    }
+
+    /** Accord pour WhatsApp (source, date) et encart par lequel le contact est arrivé. */
+    public function enregistrerSuiviWhatsapp(): void
+    {
+        $this->validate([
+            'accordSource' => ['nullable', 'string', 'max:255'],
+            'accordLe' => ['nullable', 'date'],
+            'encartEntreeId' => ['nullable', 'exists:encarts,id'],
+        ]);
+
+        $this->contact->update([
+            'whatsapp_accord_source' => trim($this->accordSource) ?: null,
+            'whatsapp_accord_le' => $this->accordLe ?: null,
+            'encart_entree_id' => $this->encartEntreeId !== '' ? (int) $this->encartEntreeId : null,
+        ]);
+
+        $this->waNote = '✓ Suivi WhatsApp enregistré.';
+    }
+
+    /** « Ne plus m'écrire sur WhatsApp » : les boutons WhatsApp disparaissent de la fiche et des relances. */
+    public function arreterWhatsapp(): void
+    {
+        $this->contact->forceFill(['whatsapp_stop_le' => now()])->save();
+    }
+
+    public function reprendreWhatsapp(): void
+    {
+        $this->contact->forceFill(['whatsapp_stop_le' => null])->save();
+    }
+
+    public function supprimerEnvoiManuel(int $id): void
+    {
+        \App\Models\EnvoiManuel::where('contact_id', $this->contact->id)->whereKey($id)->delete();
+    }
+
     public function render(): View
     {
         $this->contact->load([
@@ -798,6 +848,8 @@ class FicheDetail extends Component
             'offresProspection' => $offres,
             'boitesBrouillon' => $this->boitesBrouillon(),
             'lienTelegram' => $this->contact->lienTelegram(),
+            'encarts' => $this->encartsWhatsapp(),
+            'envoisManuels' => $this->contact->envoisManuels()->with('encart')->limit(10)->get(),
             'messagesTelegram' => $this->contact->messagesTelegram()->latest('id')->limit(30)->get()->reverse()->values(),
             'telegramEnAttente' => $this->contact->messagesTelegram()
                 ->where('sens', \App\Models\MessageTelegram::ENTRANT)->whereNull('traite_le')->count(),
