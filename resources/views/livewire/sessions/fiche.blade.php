@@ -112,9 +112,8 @@
                 </a>
                 <div style="margin-left:auto" class="flex items-center gap-3">
                     @php $wa = $derniersWhatsapp[$ins->contact_id] ?? null; @endphp
-                    @if ($wa)
-                        <span class="lb-muted" style="font-size:12px;white-space:nowrap" title="Dernier message WhatsApp ({{ $wa['source'] }}) le {{ $wa['date']->format('d/m/Y') }}">💬 {{ $wa['date']->format('d/m/Y') }}</span>
-                    @endif
+                    <a href="{{ route('contacts.fiche', $ins->contact) }}#whatsapp" wire:navigate class="lb-muted" style="font-size:12px;white-space:nowrap;text-decoration:none"
+                       title="{{ $wa ? 'Dernier message WhatsApp ('.$wa['source'].') le '.$wa['date']->format('d/m/Y') : 'Aucun message WhatsApp noté ni importé pour ce contact' }}">💬 {{ $wa ? $wa['date']->format('d/m/Y') : '—' }}</a>
                     <button type="button" wire:click="desinscrire({{ $ins->id }})" wire:confirm="Retirer cette inscription ?"
                             class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px">Désinscrire</button>
                 </div>
@@ -136,9 +135,8 @@
                     </a>
                     <div style="margin-left:auto" class="flex items-center gap-2">
                         @php $wa = $derniersWhatsapp[$ins->contact_id] ?? null; @endphp
-                        @if ($wa)
-                            <span class="lb-muted" style="font-size:12px;white-space:nowrap" title="Dernier message WhatsApp ({{ $wa['source'] }}) le {{ $wa['date']->format('d/m/Y') }}">💬 {{ $wa['date']->format('d/m/Y') }}</span>
-                        @endif
+                        <a href="{{ route('contacts.fiche', $ins->contact) }}#whatsapp" wire:navigate class="lb-muted" style="font-size:12px;white-space:nowrap;text-decoration:none"
+                           title="{{ $wa ? 'Dernier message WhatsApp ('.$wa['source'].') le '.$wa['date']->format('d/m/Y') : 'Aucun message WhatsApp noté ni importé pour ce contact' }}">💬 {{ $wa ? $wa['date']->format('d/m/Y') : '—' }}</a>
                         <button type="button" wire:click="promouvoir({{ $ins->id }})"
                                 class="lb-btn lb-btn-primary" style="padding:6px 11px;font-size:12px">Promouvoir</button>
                         <button type="button" wire:click="desinscrire({{ $ins->id }})" wire:confirm="Retirer cette inscription ?"

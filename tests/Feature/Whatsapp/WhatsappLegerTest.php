@@ -300,5 +300,6 @@ it('affiche la date du dernier message WhatsApp sur la ligne de chaque inscrit',
     Livewire::test(\App\Livewire\Sessions\Fiche::class, ['seance' => $seance])
         ->assertSee('💬 25/11/2026')
         ->assertSee('💬 18/11/2026')
-        ->assertDontSee('19/11/2026');
+        ->assertDontSee('19/11/2026')
+        ->assertSee('Aucun message WhatsApp noté ni importé');
 });
