@@ -15,3 +15,29 @@ window.copierImage = async (url) => {
     const png = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
 };
+
+// Copie un texte avec ses liens rendus cliquables (« Libellé : https://… » devient un lien « Libellé »).
+window.copierAvecLiens = async function (texte) {
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const lignes = texte.split('\n').map((ligne) => {
+        const m = ligne.match(/(https?:\/\/\S+)/);
+        if (!m) { return esc(ligne); }
+        const url = m[1];
+        const avant = ligne.slice(0, m.index);
+        const apres = ligne.slice(m.index + url.length);
+        const puceMatch = avant.match(/^[\s\-–•*]+/);
+        const puce = puceMatch ? puceMatch[0] : '';
+        const label = avant.replace(/^[\s\-–•*]+/, '').replace(/[\s:–-]+$/, '').trim();
+        const href = url.replace(/"/g, '%22');
+        return esc(puce) + '<a href="' + href + '">' + esc(label || url) + '</a>' + esc(apres);
+    });
+    const html = lignes.join('<br>');
+    try {
+        await navigator.clipboard.write([new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([texte], { type: 'text/plain' }),
+        })]);
+    } catch (e) {
+        await navigator.clipboard.writeText(texte);
+    }
+};

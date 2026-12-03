@@ -515,7 +515,7 @@
             @endif
 
             {{-- Prospection (assistant IA) --}}
-            <div id="prospection" class="lb-card" style="padding:20px;scroll-margin-top:16px" x-data="{ copie: false, copieHtml: false, copieVocal: false }">
+            <div id="prospection" class="lb-card" style="padding:20px;scroll-margin-top:16px" x-data="{ copie: false, copieHtml: false, copieVocal: false, ouvertMessagerie: false }">
                 <h3 class="lb-h3" style="font-size:19px">Prospection</h3>
 
                 @if ($offresProspection->isNotEmpty())
@@ -589,10 +589,12 @@
                                     </button>
                                 @endif
                                 <button type="button" class="lb-btn lb-btn-ghost" style="padding:7px 13px;font-size:12.5px"
-                                        x-on:click="window.location.href = 'mailto:' + @js($contact->email) + '?subject=' + encodeURIComponent($refs.objet.value) + '&body=' + encodeURIComponent($refs.corps.value)">
+                                        title="Copie le mail avec ses liens cliquables, puis ouvre ta messagerie : colle-le dans le corps du mail"
+                                        x-on:click="window.copierAvecLiens($refs.corps.value).finally(() => { ouvertMessagerie = true; window.location.href = 'mailto:' + @js($contact->email) + '?subject=' + encodeURIComponent($refs.objet.value) })">
                                     ✉️ Ouvrir dans ma messagerie
                                 </button>
                             </div>
+                            <div x-show="ouvertMessagerie" x-cloak class="lb-alert lb-alert-success" style="margin-top:8px;font-size:12.5px">Le mail est copié avec ses liens cliquables : dans ta messagerie, clique dans le corps du mail puis colle-le (Ctrl+V, ou Cmd+V sur Mac).</div>
                             @if ($brouillonDepose)
                                 <div class="lb-alert lb-alert-success" style="margin-top:8px">{{ $brouillonDepose }}</div>
                             @endif

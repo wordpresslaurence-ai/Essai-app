@@ -261,7 +261,7 @@
                 </div>
             </div>
             @if ($relanceContactId === $ligne['contact']->id)
-                <div class="lb-card" wire:key="relance-{{ $ligne['contact']->id }}" style="padding:14px 16px;margin:6px 0 10px" x-data="{ copie: false }">
+                <div class="lb-card" wire:key="relance-{{ $ligne['contact']->id }}" style="padding:14px 16px;margin:6px 0 10px" x-data="{ copie: false, ouvertMessagerie: false }">
                     @if ($relanceErreur)
                         <div class="lb-alert lb-alert-danger" style="margin-bottom:8px">{{ $relanceErreur }}</div>
                     @endif
@@ -324,10 +324,12 @@
                                 <span wire:loading wire:target="deposerMailRelance">Dépôt…</span>
                             </button>
                             <button type="button" class="lb-btn lb-btn-ghost" style="padding:7px 13px;font-size:12.5px"
-                                    x-on:click="window.location.href = 'mailto:' + @js($ligne['contact']->email) + '?subject=' + encodeURIComponent($refs.objet.value) + '&body=' + encodeURIComponent($refs.corps.value)">
+                                    title="Copie le mail avec ses liens cliquables, puis ouvre ta messagerie : colle-le dans le corps du mail"
+                                    x-on:click="window.copierAvecLiens($refs.corps.value).finally(() => { ouvertMessagerie = true; window.location.href = 'mailto:' + @js($ligne['contact']->email) + '?subject=' + encodeURIComponent($refs.objet.value) })">
                                 ✉️ Ouvrir dans ma messagerie
                             </button>
                         </div>
+                        <div x-show="ouvertMessagerie" x-cloak class="lb-alert lb-alert-success" style="margin-top:8px;font-size:12.5px">Le mail est copié avec ses liens cliquables : dans ta messagerie, clique dans le corps du mail puis colle-le (Ctrl+V, ou Cmd+V sur Mac).</div>
                         @if ($brouillonDepose)
                             <div class="lb-alert lb-alert-success" style="margin-top:8px">{{ $brouillonDepose }}</div>
                         @endif
