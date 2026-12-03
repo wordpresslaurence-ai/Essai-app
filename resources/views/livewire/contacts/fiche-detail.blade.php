@@ -10,6 +10,11 @@
     @if (session('erreur'))
         <div class="lb-alert lb-alert-danger mt-4">{{ session('erreur') }}</div>
     @endif
+    @if ($contact->ne_plus_contacter)
+        <div class="lb-alert lb-alert-danger mt-4">
+            🚫 Ne plus contacter{{ $contact->desinscrit_le ? ' : désinscription confirmée par la personne le '.$contact->desinscrit_le->format('d/m/Y').' (lien du mail)' : '' }}.
+        </div>
+    @endif
 
     @php
         $oppEnCours = $contact->opportunites->whereNotIn('etape', [\App\Models\Opportunite::ETAPE_GAGNE, \App\Models\Opportunite::ETAPE_PERDU]);
@@ -534,6 +539,7 @@
                     <input id="angleProspection" type="text" wire:model="angleProspection" class="lb-field" style="flex:1;min-width:14rem"
                            placeholder="ex. enseigne le yin à Namur, croisée au salon…">
                     <button type="button" wire:click="redigerProspection" class="lb-btn lb-btn-primary"
+                            @disabled($contact->ne_plus_contacter) title="{{ $contact->ne_plus_contacter ? 'Ce contact ne souhaite plus être contacté' : '' }}"
                             style="white-space:nowrap" wire:loading.attr="disabled" wire:target="redigerProspection">
                         <span wire:loading.remove wire:target="redigerProspection">✍️ Rédiger un mail de prospection</span>
                         <span wire:loading wire:target="redigerProspection">Rédaction…</span>

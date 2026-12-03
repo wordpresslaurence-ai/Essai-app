@@ -163,6 +163,8 @@ class Contact extends Model
             'suivi_pause_le' => 'datetime',
             'whatsapp_accord_le' => 'date',
             'whatsapp_stop_le' => 'datetime',
+            'desinscrit_le' => 'datetime',
+            'desinscription_vue_le' => 'datetime',
         ];
     }
 
@@ -423,6 +425,48 @@ class Contact extends Model
         }
 
         return $canaux;
+    }
+
+    // --- Désinscription (lien au bas des mails) --------------------------------
+
+    /** Lien personnel de désinscription (page publique avec confirmation). */
+    public function lienDesinscription(): string
+    {
+        if (blank($this->desinscription_jeton)) {
+            $this->forceFill(['desinscription_jeton' => \Illuminate\Support\Str::random(32)])->saveQuietly();
+        }
+
+        return route('desinscription', $this->desinscription_jeton);
+    }
+
+    /** Pied ajouté au bas des mails de prospection et de relance. */
+    public function piedDesinscription(): string
+    {
+        return "\n\n—\nPour ne plus recevoir mes messages : ".$this->lienDesinscription();
+    }
+
+    /** Ajoute le pied de désinscription à un mail, s'il n'y est pas déjà. */
+    public function avecDesinscription(string $corps): string
+    {
+        return str_contains($corps, '/desinscription/') ? $corps : rtrim($corps).$this->piedDesinscription();
+    }
+
+    /** La personne a confirmé sa désinscription : « Ne plus contacter ». */
+    public function desinscrire(): void
+    {
+        if ($this->desinscrit_le !== null) {
+            return;
+        }
+
+        $this->forceFill(['ne_plus_contacter' => true, 'desinscrit_le' => now(), 'desinscription_vue_le' => null])->save();
+
+        Activite::create([
+            'titre' => 'Désinscription via le lien du mail',
+            'type' => Activite::TYPE_NOTE,
+            'contact_id' => $this->id,
+            'terminee_at' => now(),
+            'notes' => 'La personne a confirmé ne plus vouloir recevoir de messages. « Ne plus contacter » a été coché automatiquement.',
+        ]);
     }
 
     // --- Telegram (brique 018) -----------------------------------------------

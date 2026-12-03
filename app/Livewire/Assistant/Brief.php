@@ -274,7 +274,7 @@ class Brief extends Component
         $this->ouvrirRelance($contactId, 'mail', function (Contact $contact) {
             $r = app(AssistantIA::class)->redigerMailRelance($contact);
             $this->mailObjet = $r->objet;
-            $this->mailCorps = $r->corps;
+            $this->mailCorps = $contact->avecDesinscription($r->corps);
         });
     }
 
@@ -340,6 +340,12 @@ class Brief extends Component
         }
 
         return $boite ?? \App\Models\BoiteEmail::actives()->first();
+    }
+
+    /** Désinscription vue : elle quitte la liste de l'Assistant (la fiche reste « Ne plus contacter »). */
+    public function desinscriptionVue(int $contactId): void
+    {
+        Contact::whereKey($contactId)->update(['desinscription_vue_le' => now()]);
     }
 
     public function fermerRelance(): void
@@ -524,6 +530,8 @@ class Brief extends Component
                 ->where('date_prevue', '<=', now()->addDays(7)->toDateString())
                 ->orderBy('date_prevue')->limit(20)->get(),
             'encarts' => $this->relanceMode === 'whatsapp' ? $this->encartsWhatsapp() : collect(),
+            'desinscriptions' => Contact::whereNotNull('desinscrit_le')->whereNull('desinscription_vue_le')
+                ->orderByDesc('desinscrit_le')->get(),
             'questionsTelegram' => \App\Models\MessageTelegram::with('contact')
                 ->where('sens', \App\Models\MessageTelegram::ENTRANT)
                 ->whereNull('traite_le')->whereNotNull('contact_id')

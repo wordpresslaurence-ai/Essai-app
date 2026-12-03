@@ -675,6 +675,12 @@ class FicheDetail extends Component
     {
         $this->reset('prospectionErreur', 'prospectionObjet', 'prospectionCorps', 'prospectionVocal');
 
+        if ($this->contact->ne_plus_contacter) {
+            $this->prospectionErreur = 'Ce contact ne souhaite plus être contacté.';
+
+            return;
+        }
+
         try {
             // Angle saisi à la volée, sinon l'« angle de premier contact » de la fiche.
             $angle = $this->angleProspection ?: $this->contact->angle_contact;
@@ -682,11 +688,11 @@ class FicheDetail extends Component
             $r = app(AssistantIA::class)->redigerProspection($this->contact, $angle ?: null, $categorieId);
 
             $this->prospectionObjet = $r->objet;
-            $this->prospectionCorps = $r->corps;
+            $this->prospectionCorps = $this->contact->avecDesinscription($r->corps);
             $this->prospectionVocal = $r->vocal;
 
             $titre = 'Envoyer le mail de prospection à '.$this->contact->nomComplet();
-            $notes = 'Objet : '.$r->objet."\n\n".$r->corps
+            $notes = 'Objet : '.$r->objet."\n\n".$this->prospectionCorps
                 .($r->vocal ? "\n\n— Script du vocal —\n".$r->vocal : '');
 
             $tache = Activite::where('contact_id', $this->contact->id)

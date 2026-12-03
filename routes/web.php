@@ -37,6 +37,12 @@ Route::post('webhooks/telegram', \App\Http\Controllers\WebhookTelegramController
     ->middleware('throttle:120,1')
     ->name('webhooks.telegram');
 
+// Désinscription (lien au bas des mails de prospection et de relance) : page publique.
+Route::get('desinscription/{jeton}', [\App\Http\Controllers\DesinscriptionController::class, 'afficher'])
+    ->middleware('throttle:30,1')->name('desinscription');
+Route::post('desinscription/{jeton}', [\App\Http\Controllers\DesinscriptionController::class, 'confirmer'])
+    ->middleware('throttle:10,1')->name('desinscription.confirmer');
+
 Route::middleware(['auth'])->group(function () {
     Route::get('contacts', Liste::class)->name('contacts.index');
     Route::get('contacts/creer', Formulaire::class)->name('contacts.creer');

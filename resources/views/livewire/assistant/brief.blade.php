@@ -163,6 +163,29 @@
         </div>
     @endif
 
+    {{-- Désinscriptions reçues par le lien du mail --}}
+    @if ($desinscriptions->isNotEmpty())
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-6">
+            <h3 class="lb-h3" style="font-size:19px">Désinscriptions</h3>
+            <span class="lb-tag" style="background:var(--terra-tint);color:var(--terra)">{{ $desinscriptions->count() }}</span>
+        </div>
+        <div class="lb-people mt-3">
+            @foreach ($desinscriptions as $c)
+                <div class="lb-prow" wire:key="desin-{{ $c->id }}">
+                    <span class="lb-tag" style="background:var(--terra-tint);color:var(--terra)">Désinscrit</span>
+                    <a href="{{ route('contacts.fiche', $c) }}" wire:navigate style="min-width:0;flex:1;text-decoration:none;color:inherit">
+                        <div class="nm lb-truncate">{{ $c->nomComplet() }}</div>
+                        <div class="mt lb-truncate">« Ne plus contacter » coché automatiquement</div>
+                    </a>
+                    <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex:none">
+                        <span class="lb-muted" style="font-size:12px;white-space:nowrap">{{ $c->desinscrit_le->translatedFormat('d/m/Y') }}</span>
+                        <button type="button" wire:click="desinscriptionVue({{ $c->id }})" class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px">✓ Vu</button>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     {{-- Réponses dues (prioritaire) --}}
     <div class="flex flex-wrap items-center justify-between gap-2 mt-6">
         <h3 class="lb-h3" style="font-size:19px">Tu dois une réponse</h3>

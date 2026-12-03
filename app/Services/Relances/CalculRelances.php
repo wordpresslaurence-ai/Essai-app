@@ -55,7 +55,8 @@ class CalculRelances
         $limite = Carbon::now()->subDays($this->delaiJours);
 
         return $this->lignes()
-            ->filter(fn ($l) => ! $l['entrant'] && $l['date'] !== null && $l['date']->lessThan($limite))
+            ->filter(fn ($l) => ! $l['entrant'] && $l['date'] !== null && $l['date']->lessThan($limite)
+                && ! $l['contact']->ne_plus_contacter)
             ->values();
     }
 
