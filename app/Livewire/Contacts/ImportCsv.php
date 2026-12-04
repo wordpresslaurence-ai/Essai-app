@@ -229,6 +229,11 @@ class ImportCsv extends Component
     {
         $donnees = $this->normaliserType($donnees);
 
+        // « Shane » + « Shane Phillips » : le prénom n'est pas répété dans le nom.
+        if (isset($donnees['nom']) && filled($donnees['prenom'] ?? null)) {
+            $donnees['nom'] = Contact::nomSansPrenom($donnees['prenom'], $donnees['nom']);
+        }
+
         $listes = [
             'temperature' => $this->libellesTemperatures(),
             'origine' => Contact::ORIGINES,

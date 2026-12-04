@@ -454,6 +454,26 @@ class Contact extends Model
         return $canaux;
     }
 
+    /**
+     * Nom sans le prénom répété au début : un fichier qui met le nom complet dans
+     * « nom » (« Shane Phillips ») et le prénom à part (« Shane ») donnait
+     * « Shane Shane Phillips ». Le nom devient « Phillips ».
+     */
+    public static function nomSansPrenom(?string $prenom, ?string $nom): ?string
+    {
+        $prenom = trim((string) $prenom);
+        $nom = trim((string) $nom);
+        if ($prenom === '' || $nom === '') {
+            return $nom === '' ? null : $nom;
+        }
+
+        if (preg_match('/^'.preg_quote($prenom, '/').'[\s,]+(.+)$/iu', $nom, $m)) {
+            return trim($m[1]);
+        }
+
+        return $nom;
+    }
+
     // --- Adresse e-mail invalide ---------------------------------------------
 
     /**

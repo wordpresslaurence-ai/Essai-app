@@ -37,6 +37,11 @@ class MappeurContact
             }
         }
 
+        // « Shane » + « Shane Phillips » : le prénom n'est pas répété dans le nom.
+        if (isset($colonnes['nom'], $colonnes['prenom'])) {
+            $colonnes['nom'] = Contact::nomSansPrenom($colonnes['prenom'], $colonnes['nom']);
+        }
+
         // Type personne/entreprise.
         $colonnes['type'] = $this->estEntreprise($donnees['type'] ?? '')
             ? Contact::TYPE_ENTREPRISE
