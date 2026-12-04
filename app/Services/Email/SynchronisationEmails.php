@@ -137,6 +137,13 @@ class SynchronisationEmails
                 ]);
                 $resultat->ajouterImport($contact->nomComplet(), $message->objet, $direction);
 
+                // Réponse « STOP » / « désinscrivez-moi » : à confirmer dans l'Assistant.
+                if ($direction === Email::DIRECTION_ENTRANT
+                    && ($extrait = DetecteurStop::detecter($message->objet, $message->texte)) !== null
+                    && $contact->signalerStop($extrait)) {
+                    $resultat->ajouterStop($contact->nomComplet());
+                }
+
                 continue;
             }
 

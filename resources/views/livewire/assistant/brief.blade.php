@@ -187,13 +187,28 @@
         </div>
     @endif
 
-    {{-- Désinscriptions reçues par le lien du mail --}}
-    @if ($desinscriptions->isNotEmpty())
+    {{-- Désinscriptions : lien du mail (faites) et réponses « STOP » (à confirmer) --}}
+    @if ($desinscriptions->isNotEmpty() || $stops->isNotEmpty())
         <div class="flex flex-wrap items-center justify-between gap-2 mt-6">
             <h3 class="lb-h3" style="font-size:19px">Désinscriptions</h3>
-            <span class="lb-tag" style="background:var(--terra-tint);color:var(--terra)">{{ $desinscriptions->count() }}</span>
+            <span class="lb-tag" style="background:var(--terra-tint);color:var(--terra)">{{ $desinscriptions->count() + $stops->count() }}</span>
         </div>
         <div class="lb-people mt-3">
+            @foreach ($stops as $c)
+                <div class="lb-prow" wire:key="stop-{{ $c->id }}">
+                    <span class="lb-tag" style="background:var(--gold-tint);color:var(--accent)">« STOP » ?</span>
+                    <a href="{{ route('contacts.fiche', $c) }}" wire:navigate style="min-width:0;flex:1;text-decoration:none;color:inherit">
+                        <div class="nm lb-truncate">{{ $c->nomComplet() }}</div>
+                        <div class="mt lb-truncate" title="{{ $c->stop_extrait }}">Réponse reçue : « {{ $c->stop_extrait }} »</div>
+                    </a>
+                    <div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex:none">
+                        <button type="button" wire:click="confirmerStop({{ $c->id }})" class="lb-btn lb-btn-primary" style="padding:6px 11px;font-size:12px"
+                                title="Coche « Ne plus contacter » sur sa fiche">Ne plus contacter</button>
+                        <button type="button" wire:click="ignorerStop({{ $c->id }})" class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px"
+                                title="Fausse alerte : la réponse ne demandait pas de désinscription">Ignorer</button>
+                    </div>
+                </div>
+            @endforeach
             @foreach ($desinscriptions as $c)
                 <div class="lb-prow" wire:key="desin-{{ $c->id }}">
                     <span class="lb-tag" style="background:var(--terra-tint);color:var(--terra)">Désinscrit</span>

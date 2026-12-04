@@ -354,6 +354,17 @@ class Brief extends Component
         Contact::whereKey($contactId)->update(['desinscription_vue_le' => now()]);
     }
 
+    /** Réponse « STOP » : confirmer (« Ne plus contacter ») ou ignorer (fausse alerte). */
+    public function confirmerStop(int $contactId): void
+    {
+        Contact::find($contactId)?->confirmerStop();
+    }
+
+    public function ignorerStop(int $contactId): void
+    {
+        Contact::find($contactId)?->ignorerStop();
+    }
+
     public function fermerRelance(): void
     {
         $this->reset('relanceContactId', 'relanceMode', 'vocalTexte', 'mailObjet', 'mailCorps', 'relanceErreur', 'brouillonDepose', 'waEncartId', 'waTexte', 'waNote');
@@ -540,6 +551,8 @@ class Brief extends Component
                 ->orderByDesc('email_invalide_le')->get(),
             'desinscriptions' => Contact::whereNotNull('desinscrit_le')->whereNull('desinscription_vue_le')
                 ->orderByDesc('desinscrit_le')->get(),
+            'stops' => Contact::whereNotNull('stop_detecte_le')->where('ne_plus_contacter', false)
+                ->orderByDesc('stop_detecte_le')->get(),
             'questionsTelegram' => \App\Models\MessageTelegram::with('contact')
                 ->where('sens', \App\Models\MessageTelegram::ENTRANT)
                 ->whereNull('traite_le')->whereNotNull('contact_id')

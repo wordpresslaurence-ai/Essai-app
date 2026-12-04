@@ -23,6 +23,14 @@ class ResultatSynchronisation
     /** @var list<array{nom: string, adresse: string}> Contacts dont l'adresse est revenue en « non remis ». */
     public array $adressesInvalides = [];
 
+    /** @var list<string> Contacts dont la réponse demande de ne plus être contactés. */
+    public array $stops = [];
+
+    public function ajouterStop(string $nom): void
+    {
+        $this->stops[] = $nom;
+    }
+
     public function ajouterAdresseInvalide(string $nom, string $adresse): void
     {
         $this->adressesInvalides[] = ['nom' => $nom, 'adresse' => $adresse];
@@ -61,6 +69,9 @@ class ResultatSynchronisation
         $parts[] = $this->emailsImportes.' e-mail(s) importé(s)';
         if ($this->tachesCreees > 0) {
             $parts[] = $this->tachesCreees.' tâche(s) « créer le prospect »';
+        }
+        if ($this->stops !== []) {
+            $parts[] = count($this->stops).' demande(s) de désinscription à confirmer';
         }
         if ($this->adressesInvalides !== []) {
             $parts[] = count($this->adressesInvalides).' adresse(s) e-mail invalide(s) (mail non remis)';

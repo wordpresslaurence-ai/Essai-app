@@ -167,6 +167,7 @@ class Contact extends Model
             'desinscription_vue_le' => 'datetime',
             'email_invalide_le' => 'datetime',
             'email_invalide_vue_le' => 'datetime',
+            'stop_detecte_le' => 'datetime',
         ];
     }
 
@@ -521,6 +522,48 @@ class Contact extends Model
             'terminee_at' => now(),
             'notes' => 'La personne a confirmé ne plus vouloir recevoir de messages. « Ne plus contacter » a été coché automatiquement.',
         ]);
+    }
+
+    /**
+     * Réponse « STOP » repérée dans un mail reçu : à confirmer dans l'Assistant
+     * (rien n'est coché tant que Laurence n'a pas confirmé).
+     */
+    public function signalerStop(string $extrait): bool
+    {
+        if ($this->ne_plus_contacter || $this->stop_detecte_le !== null) {
+            return false;
+        }
+
+        $this->forceFill(['stop_detecte_le' => now(), 'stop_extrait' => mb_substr($extrait, 0, 255)])->saveQuietly();
+
+        return true;
+    }
+
+    /** Laurence confirme la demande « STOP » : « Ne plus contacter ». */
+    public function confirmerStop(): void
+    {
+        $extrait = (string) $this->stop_extrait;
+        $this->forceFill([
+            'ne_plus_contacter' => true,
+            'desinscrit_le' => $this->desinscrit_le ?? now(),
+            'desinscription_vue_le' => now(),
+            'stop_detecte_le' => null,
+            'stop_extrait' => null,
+        ])->save();
+
+        Activite::create([
+            'titre' => 'Désinscription demandée par mail',
+            'type' => Activite::TYPE_NOTE,
+            'contact_id' => $this->id,
+            'terminee_at' => now(),
+            'notes' => 'Réponse reçue : « '.$extrait.' ». « Ne plus contacter » a été coché.',
+        ]);
+    }
+
+    /** Fausse alerte : la réponse ne demandait pas de désinscription. */
+    public function ignorerStop(): void
+    {
+        $this->forceFill(['stop_detecte_le' => null, 'stop_extrait' => null])->saveQuietly();
     }
 
     // --- Telegram (brique 018) -----------------------------------------------
