@@ -348,17 +348,24 @@ class Contact extends Model
         }
     }
 
+    /** Dates calculées par dernierEnvoi() quand la requête ne les a pas chargées (hors attributs : jamais enregistrées). */
+    private ?array $dernierEnvoiCalcule = null;
+
     /** Date du dernier mail envoyé à ce contact (null s'il n'y en a pas). */
     public function dernierEnvoi(): ?\Illuminate\Support\Carbon
     {
-        if (! array_key_exists('dernier_mail_sortant', $this->attributes)) {
-            $this->setAttribute('dernier_mail_sortant', $this->emails()->where('direction', Email::DIRECTION_SORTANT)->max('date_email'));
-            $this->setAttribute('dernier_envoi_note', $this->activites()->whereNotNull('terminee_at')
-                ->where(fn ($a) => $a->where('type', Activite::TYPE_EMAIL)->orWhere('titre', 'like', 'Envoyer le mail de prospection%'))
-                ->max('terminee_at'));
+        if (array_key_exists('dernier_mail_sortant', $this->attributes)) {
+            $sources = [$this->attributes['dernier_mail_sortant'] ?? null, $this->attributes['dernier_envoi_note'] ?? null];
+        } else {
+            $sources = $this->dernierEnvoiCalcule ??= [
+                $this->emails()->where('direction', Email::DIRECTION_SORTANT)->max('date_email'),
+                $this->activites()->whereNotNull('terminee_at')
+                    ->where(fn ($a) => $a->where('type', Activite::TYPE_EMAIL)->orWhere('titre', 'like', 'Envoyer le mail de prospection%'))
+                    ->max('terminee_at'),
+            ];
         }
 
-        $dates = array_filter([$this->attributes['dernier_mail_sortant'] ?? null, $this->attributes['dernier_envoi_note'] ?? null]);
+        $dates = array_filter($sources);
 
         return $dates ? \Illuminate\Support\Carbon::parse(max(array_map(fn ($d) => (string) $d, $dates))) : null;
     }
