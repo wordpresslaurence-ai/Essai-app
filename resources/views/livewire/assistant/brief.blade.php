@@ -369,7 +369,7 @@
                         <div class="flex flex-wrap items-center gap-2" style="margin-top:8px">
                             <button type="button" wire:click="deposerMailRelance" class="lb-btn lb-btn-primary" style="padding:7px 13px;font-size:12.5px"
                                     wire:loading.attr="disabled" wire:target="deposerMailRelance">
-                                <span wire:loading.remove wire:target="deposerMailRelance">📥 Mettre dans mes brouillons</span>
+                                <span wire:loading.remove wire:target="deposerMailRelance">📥 Mettre dans mes brouillons (webmail)</span>
                                 <span wire:loading wire:target="deposerMailRelance">Dépôt…</span>
                             </button>
                             <button type="button" class="lb-btn lb-btn-ghost" style="padding:7px 13px;font-size:12.5px"

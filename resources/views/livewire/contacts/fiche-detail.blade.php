@@ -597,7 +597,7 @@
                                     @endif
                                     <button type="button" wire:click="deposerBrouillon" class="lb-btn lb-btn-primary" style="padding:7px 13px;font-size:12.5px"
                                             wire:loading.attr="disabled" wire:target="deposerBrouillon">
-                                        <span wire:loading.remove wire:target="deposerBrouillon">📥 Mettre dans mes brouillons{{ $boitesBrouillon->count() === 1 ? ' ('.$boitesBrouillon->first()->email.')' : '' }}</span>
+                                        <span wire:loading.remove wire:target="deposerBrouillon">📥 Mettre dans mes brouillons (webmail){{ $boitesBrouillon->count() === 1 ? ' · '.$boitesBrouillon->first()->email : '' }}</span>
                                         <span wire:loading wire:target="deposerBrouillon">Dépôt…</span>
                                     </button>
                                 @endif
