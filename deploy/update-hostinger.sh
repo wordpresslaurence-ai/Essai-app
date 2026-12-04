@@ -30,9 +30,14 @@ git pull --ff-only
 # Node n'est pas dans le PATH par défaut sur le mutualisé : on charge nvm.
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 if [ -s "$NVM_DIR/nvm.sh" ]; then
+    # nvm n'est pas écrit pour « set -eu » : s'il renvoie une erreur en se chargeant,
+    # le script s'arrêtait en silence (avant les migrations). On le charge à part.
+    set +eu
     # shellcheck disable=SC1091
-    . "$NVM_DIR/nvm.sh"
+    . "$NVM_DIR/nvm.sh" || echo "    (avertissement : nvm s'est chargé avec une erreur, on continue)"
+    set -eu
 fi
+command -v npm >/dev/null || echo "    ⚠️ npm introuvable : la compilation des assets va échouer (vérifie nvm)."
 
 echo "==> 2/6  Dépendances PHP (Composer, sans scripts car proc_open est désactivé)"
 composer install --no-dev --optimize-autoloader --no-scripts
