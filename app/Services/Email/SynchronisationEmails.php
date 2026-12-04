@@ -84,6 +84,21 @@ class SynchronisationEmails
                 continue;
             }
 
+            // Avis de non-remise : l'adresse du contact est invalide (et ce n'est pas un prospect).
+            if (AvisNonRemise::estUnAvis($message)) {
+                if (AvisNonRemise::estDefinitif($message)) {
+                    foreach (AvisNonRemise::adresses($message, [$adresseBoite]) as $adresse) {
+                        $concerne = $contactsParEmail->get($adresse);
+                        if ($concerne && $concerne->marquerEmailInvalide(AvisNonRemise::raison($message).' (avis du '.$message->date->format('d/m/Y').')')) {
+                            $resultat->ajouterAdresseInvalide($concerne->nomComplet(), $adresse);
+                        }
+                    }
+                }
+                $resultat->ignores++;
+
+                continue;
+            }
+
             $expediteur = $this->normaliser($message->expediteur);
             // Envoyé : écrit depuis l'adresse de la boîte, ou trouvé dans un dossier d'envoi
             // (cas d'un envoi depuis un alias ou une autre adresse de la même boîte).

@@ -163,6 +163,30 @@
         </div>
     @endif
 
+    {{-- Adresses e-mail invalides (avis de non-remise, domaine inexistant) --}}
+    @if ($emailsInvalides->isNotEmpty())
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-6">
+            <h3 class="lb-h3" style="font-size:19px">Adresses e-mail invalides</h3>
+            <span class="lb-tag" style="background:var(--terra-tint);color:var(--terra)">{{ $emailsInvalides->count() }}</span>
+        </div>
+        <p class="lb-muted" style="font-size:12.5px;margin-top:4px">Cherche la bonne adresse (site, Google Maps, Instagram) et corrige la fiche, ou vide le champ e-mail.</p>
+        <div class="lb-people mt-3">
+            @foreach ($emailsInvalides as $c)
+                <div class="lb-prow" wire:key="inval-{{ $c->id }}">
+                    <span class="lb-tag" style="background:var(--terra-tint);color:var(--terra)">Non remis</span>
+                    <a href="{{ route('contacts.fiche', $c) }}" wire:navigate style="min-width:0;flex:1;text-decoration:none;color:inherit">
+                        <div class="nm lb-truncate">{{ $c->nomComplet() }} · {{ $c->email }}</div>
+                        <div class="mt lb-truncate" title="{{ $c->email_invalide_raison }}">{{ $c->email_invalide_raison }}</div>
+                    </a>
+                    <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex:none">
+                        <a href="{{ route('contacts.modifier', $c) }}" wire:navigate class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px;text-decoration:none">Corriger</a>
+                        <button type="button" wire:click="emailInvalideVu({{ $c->id }})" class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px">✓ Vu</button>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     {{-- Désinscriptions reçues par le lien du mail --}}
     @if ($desinscriptions->isNotEmpty())
         <div class="flex flex-wrap items-center justify-between gap-2 mt-6">
@@ -253,7 +277,9 @@
                                 title="Préparer un message WhatsApp (encart), envoyé par toi"
                                 class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px;white-space:nowrap">💬 WhatsApp</button>
                     @endif
-                    @if (filled($ligne['contact']->email))
+                    @if ($ligne['contact']->emailInvalide())
+                        <span class="lb-tag" style="background:var(--terra-tint);color:var(--terra)" title="{{ $ligne['contact']->email_invalide_raison }}">✉️ adresse invalide</span>
+                    @elseif (filled($ligne['contact']->email))
                         <button type="button" wire:click="preparerMailRelance({{ $cid }})"
                                 wire:loading.attr="disabled" wire:target="preparerMailRelance({{ $cid }})"
                                 title="Mail de relance, écrit à partir du dernier mail envoyé"

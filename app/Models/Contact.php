@@ -165,7 +165,20 @@ class Contact extends Model
             'whatsapp_stop_le' => 'datetime',
             'desinscrit_le' => 'datetime',
             'desinscription_vue_le' => 'datetime',
+            'email_invalide_le' => 'datetime',
+            'email_invalide_vue_le' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Nouvelle adresse e-mail : on oublie l'alerte « adresse invalide » de l'ancienne.
+        static::updating(function (Contact $contact) {
+            if ($contact->isDirty('email') && ! $contact->isDirty('email_invalide_le')) {
+                $contact->email_invalide_le = null;
+                $contact->email_invalide_raison = null;
+            }
+        });
     }
 
     // --- Relations -----------------------------------------------------------
@@ -425,6 +438,40 @@ class Contact extends Model
         }
 
         return $canaux;
+    }
+
+    // --- Adresse e-mail invalide ---------------------------------------------
+
+    /**
+     * Marque l'adresse e-mail comme invalide (avis de non-remise, domaine
+     * inexistant) : elle apparaît dans l'Assistant jusqu'au « Vu ».
+     */
+    public function marquerEmailInvalide(string $raison): bool
+    {
+        if ($this->email_invalide_le !== null) {
+            return false;
+        }
+
+        $this->forceFill([
+            'email_invalide_le' => now(),
+            'email_invalide_raison' => mb_substr($raison, 0, 255),
+            'email_invalide_vue_le' => null,
+        ])->saveQuietly();
+
+        Activite::create([
+            'titre' => 'Adresse e-mail invalide : '.$this->email,
+            'type' => Activite::TYPE_NOTE,
+            'contact_id' => $this->id,
+            'terminee_at' => now(),
+            'notes' => $raison,
+        ]);
+
+        return true;
+    }
+
+    public function emailInvalide(): bool
+    {
+        return $this->email_invalide_le !== null;
     }
 
     // --- Désinscription (lien au bas des mails) --------------------------------

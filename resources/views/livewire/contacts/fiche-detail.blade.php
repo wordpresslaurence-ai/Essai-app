@@ -10,6 +10,12 @@
     @if (session('erreur'))
         <div class="lb-alert lb-alert-danger mt-4">{{ session('erreur') }}</div>
     @endif
+    @if ($contact->email_invalide_le)
+        <div class="lb-alert lb-alert-danger mt-4">
+            ✉️ Adresse e-mail invalide ({{ $contact->email }}), repérée le {{ $contact->email_invalide_le->format('d/m/Y') }} : {{ $contact->email_invalide_raison }}
+            <a href="{{ route('contacts.modifier', $contact) }}" wire:navigate style="color:inherit;font-weight:600">Corriger l'adresse</a>
+        </div>
+    @endif
     @if ($contact->ne_plus_contacter)
         <div class="lb-alert lb-alert-danger mt-4">
             🚫 Ne plus contacter{{ $contact->desinscrit_le ? ' : désinscription confirmée par la personne le '.$contact->desinscrit_le->format('d/m/Y').' (lien du mail)' : '' }}.

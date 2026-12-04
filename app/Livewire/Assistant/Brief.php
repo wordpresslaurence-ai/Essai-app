@@ -342,6 +342,12 @@ class Brief extends Component
         return $boite ?? \App\Models\BoiteEmail::actives()->first();
     }
 
+    /** Adresse invalide vue : elle quitte la liste de l'Assistant (l'alerte reste sur la fiche). */
+    public function emailInvalideVu(int $contactId): void
+    {
+        Contact::whereKey($contactId)->update(['email_invalide_vue_le' => now()]);
+    }
+
     /** Désinscription vue : elle quitte la liste de l'Assistant (la fiche reste « Ne plus contacter »). */
     public function desinscriptionVue(int $contactId): void
     {
@@ -530,6 +536,8 @@ class Brief extends Component
                 ->where('date_prevue', '<=', now()->addDays(7)->toDateString())
                 ->orderBy('date_prevue')->limit(20)->get(),
             'encarts' => $this->relanceMode === 'whatsapp' ? $this->encartsWhatsapp() : collect(),
+            'emailsInvalides' => Contact::whereNotNull('email_invalide_le')->whereNull('email_invalide_vue_le')
+                ->orderByDesc('email_invalide_le')->get(),
             'desinscriptions' => Contact::whereNotNull('desinscrit_le')->whereNull('desinscription_vue_le')
                 ->orderByDesc('desinscrit_le')->get(),
             'questionsTelegram' => \App\Models\MessageTelegram::with('contact')

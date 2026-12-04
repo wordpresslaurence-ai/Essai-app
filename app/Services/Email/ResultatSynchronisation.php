@@ -20,6 +20,14 @@ class ResultatSynchronisation
     /** @var list<array{adresse: string, objet: string}> Détail des prospects à créer. */
     public array $prospects = [];
 
+    /** @var list<array{nom: string, adresse: string}> Contacts dont l'adresse est revenue en « non remis ». */
+    public array $adressesInvalides = [];
+
+    public function ajouterAdresseInvalide(string $nom, string $adresse): void
+    {
+        $this->adressesInvalides[] = ['nom' => $nom, 'adresse' => $adresse];
+    }
+
     /** Enregistre un mail rattaché (et incrémente le compteur). */
     public function ajouterImport(string $nom, ?string $objet, string $direction): void
     {
@@ -53,6 +61,9 @@ class ResultatSynchronisation
         $parts[] = $this->emailsImportes.' e-mail(s) importé(s)';
         if ($this->tachesCreees > 0) {
             $parts[] = $this->tachesCreees.' tâche(s) « créer le prospect »';
+        }
+        if ($this->adressesInvalides !== []) {
+            $parts[] = count($this->adressesInvalides).' adresse(s) e-mail invalide(s) (mail non remis)';
         }
 
         return ucfirst(implode(', ', $parts)).'.';

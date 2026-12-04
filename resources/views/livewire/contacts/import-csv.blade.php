@@ -88,6 +88,21 @@
                 @endif
                 @error('doublons') <p class="lb-error mt-2">{{ $message }}</p> @enderror
 
+                @php $inexistants = $this->domainesInexistants(); @endphp
+                @if ($inexistants !== [])
+                    <div class="lb-alert lb-alert-danger mt-3" style="font-size:13px">
+                        <b>⚠️ {{ count($inexistants) }} adresse(s) e-mail dont le domaine n'existe pas.</b>
+                        Un mail y serait refusé (« 550 NXDOMAIN »). Ces contacts seront importés, mais leur adresse sera marquée invalide : tu les retrouveras dans l'Assistant pour chercher la bonne adresse.
+                    </div>
+                    <div class="lb-inset mt-2" style="padding:14px;max-height:12rem;overflow-y:auto">
+                        <ul style="font-size:12.5px;display:flex;flex-direction:column;gap:4px">
+                            @foreach ($inexistants as $d)
+                                <li>Ligne {{ $d['ligne'] }} : <b>{{ $d['nom'] ?: '(sans nom)' }}</b> · {{ $d['email'] }} — le domaine « {{ $d['domaine'] }} » n'existe pas</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 @if (count($apercu['erreurs']) > 0)
                     <div class="lb-inset mt-3" style="padding:14px;max-height:12rem;overflow-y:auto">
                         <p style="font-weight:600;font-size:13px">Lignes en erreur (ignorées) :</p>
@@ -121,7 +136,7 @@
     @if ($etape === 'termine')
         <div class="lb-card mt-5" style="padding:24px">
             <h3 class="lb-h3" style="font-size:19px">Import terminé</h3>
-            <div class="lb-alert lb-alert-success mt-3">✅ {{ $rapport['importes'] }} contact(s) importé(s).@if (($rapport['doublons'] ?? 0) > 0) {{ $rapport['doublons'] }} doublon(s) laissé(s) de côté.@endif</div>
+            <div class="lb-alert lb-alert-success mt-3">✅ {{ $rapport['importes'] }} contact(s) importé(s).@if (($rapport['doublons'] ?? 0) > 0) {{ $rapport['doublons'] }} doublon(s) laissé(s) de côté.@endif @if (($rapport['invalides'] ?? 0) > 0) {{ $rapport['invalides'] }} adresse(s) e-mail marquée(s) invalide(s) (domaine inexistant).@endif</div>
             @if (count($rapport['ignorees']) > 0)
                 <p style="color:var(--terra);font-size:13.5px;margin-top:10px">{{ count($rapport['ignorees']) }} ligne(s) ignorée(s) :</p>
                 <ul class="lb-inset mt-2" style="padding:14px;max-height:12rem;overflow-y:auto;font-size:12.5px;color:var(--terra)">

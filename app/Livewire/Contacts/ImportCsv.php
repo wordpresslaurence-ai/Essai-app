@@ -449,6 +449,36 @@ class ImportCsv extends Component
     }
 
     /**
+     * Lignes dont l'adresse e-mail a un domaine qui n'existe pas (aucun serveur de
+     * messagerie) : un mail y serait refusé (« 550 NXDOMAIN »). Elles sont importées,
+     * mais l'adresse est marquée invalide.
+     *
+     * @return list<array{ligne: int, nom: string, email: string, domaine: string}>
+     */
+    public function domainesInexistants(): array
+    {
+        $verificateur = app(\App\Services\Email\VerificateurDomaine::class);
+        $resultat = [];
+
+        foreach (array_slice($this->lireLignes(), 1) as $numero => $ligne) {
+            $donnees = $this->normaliserValeurs($this->mapperLigne($ligne));
+            $email = mb_strtolower(trim((string) ($donnees['email'] ?? '')));
+            $domaine = \App\Services\Email\VerificateurDomaine::domaine($email);
+
+            if ($domaine !== null && $verificateur->existe($domaine) === false) {
+                $resultat[] = [
+                    'ligne' => $numero + 2,
+                    'nom' => trim(($donnees['prenom'] ?? '').' '.($donnees['nom'] ?? '')),
+                    'email' => $email,
+                    'domaine' => $domaine,
+                ];
+            }
+        }
+
+        return $resultat;
+    }
+
+    /**
      * Importe les lignes valides (EF-20), ignore et rapporte les invalides. S'il y
      * a des doublons, l'import est bloqué, sauf si l'on choisit de les laisser de
      * côté ($sansDoublons) : seuls les nouveaux contacts sont alors importés.
@@ -464,13 +494,14 @@ class ImportCsv extends Component
         }
 
         $lignesDoublons = array_column($doublons, 'ligne');
+        $domainesInexistants = array_column($this->domainesInexistants(), 'domaine', 'ligne');
         $lignes = $this->lireLignes();
         $donneesLignes = array_slice($lignes, 1);
 
         $importes = 0;
         $ignorees = [];
 
-        DB::transaction(function () use ($donneesLignes, $lignesDoublons, &$importes, &$ignorees) {
+        DB::transaction(function () use ($donneesLignes, $lignesDoublons, $domainesInexistants, &$importes, &$ignorees) {
             foreach ($donneesLignes as $numero => $ligne) {
                 if (in_array($numero + 2, $lignesDoublons, true)) {
                     continue; // doublon laissé de côté
@@ -500,6 +531,10 @@ class ImportCsv extends Component
 
                 $contact = Contact::create($colonnes);
 
+                if (isset($domainesInexistants[$numero + 2])) {
+                    $contact->marquerEmailInvalide('Le domaine « '.$domainesInexistants[$numero + 2].' » n’existe pas (vérifié à l’import) : un mail y serait refusé.');
+                }
+
                 // Étiquettes : créées si besoin, puis rattachées.
                 if ($etiquettes !== []) {
                     $ids = [];
@@ -517,6 +552,7 @@ class ImportCsv extends Component
             'importes' => $importes,
             'ignorees' => $ignorees,
             'doublons' => count($lignesDoublons),
+            'invalides' => count($domainesInexistants),
         ];
         $this->etape = 'termine';
     }
