@@ -195,7 +195,7 @@ it('transmet à l’assistant un contexte enrichi (tâches en retard, sessions�
             throw new RuntimeException('non utilisé');
         }
 
-        public function redigerProspection(Contact $contact, ?string $angle = null, ?int $categorieId = null): \App\Services\IA\ResultatProspection
+        public function redigerProspection(Contact $contact, ?string $angle = null, ?int $categorieId = null, bool $avecVocal = true): \App\Services\IA\ResultatProspection
         {
             throw new RuntimeException('non utilisé');
         }

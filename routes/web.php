@@ -96,6 +96,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('prospection', \App\Livewire\Prospection\Liste::class)->name('prospection.index');
     Route::get('prospection/radar', \App\Livewire\Prospection\Radar::class)->name('prospection.radar');
     Route::get('prospection/encarts', \App\Livewire\Prospection\Encarts::class)->name('prospection.encarts');
+    Route::get('prospection/lots/{lot}', \App\Livewire\Prospection\Lot::class)->name('prospection.lot');
     Route::get('encarts/{encart}/image', \App\Http\Controllers\EncartImageController::class)->name('encarts.image');
     Route::get('prospection/creer', \App\Livewire\Prospection\Formulaire::class)->name('prospection.creer');
     Route::get('prospection/{recherche}/modifier', \App\Livewire\Prospection\Formulaire::class)->name('prospection.modifier');

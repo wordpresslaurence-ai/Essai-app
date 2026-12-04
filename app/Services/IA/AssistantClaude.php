@@ -130,7 +130,7 @@ class AssistantClaude implements AssistantIA
         return $out;
     }
 
-    public function redigerProspection(Contact $contact, ?string $angle = null, ?int $categorieId = null): ResultatProspection
+    public function redigerProspection(Contact $contact, ?string $angle = null, ?int $categorieId = null, bool $avecVocal = true): ResultatProspection
     {
         $p = Parametre::instance();
 
@@ -169,8 +169,9 @@ class AssistantClaude implements AssistantIA
 
         $utilisateur = $this->contexteProspection($contact, $p, $angle, $cat);
 
-        // Instagram, LinkedIn ou téléphone : on prépare aussi le script d'un vocal.
-        $canaux = array_keys($contact->canauxVocal());
+        // Instagram, LinkedIn ou téléphone : on prépare aussi le script d'un vocal
+        // (pas pour un lot de mails, déposés directement dans les brouillons).
+        $canaux = $avecVocal ? array_keys($contact->canauxVocal()) : [];
         if ($canaux !== []) {
             $systeme .= "\n".self::CONSIGNE_VOCAL;
             $utilisateur .= "\n\n### Message vocal\nCanaux où Laurence peut laisser le vocal : "

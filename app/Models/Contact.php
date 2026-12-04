@@ -190,6 +190,12 @@ class Contact extends Model
         return $this->hasMany(EnvoiManuel::class)->orderByDesc('envoye_le')->orderByDesc('id');
     }
 
+    /** Ses passages dans les lots de mails de prospection. */
+    public function lignesLotProspection(): HasMany
+    {
+        return $this->hasMany(LigneLotProspection::class);
+    }
+
     /** L'encart (pub, lien, QR code) par lequel ce contact est arrivé. */
     public function encartEntree(): BelongsTo
     {

@@ -193,14 +193,13 @@ class Liste extends Component
         .' WHERE c2.email IS NOT NULL AND c2.email <> \'\' AND (e2.id IS NULL OR e2.email IS NULL OR LOWER(e2.email) <> LOWER(c2.email))'
         .' GROUP BY LOWER(c2.email) HAVING COUNT(*) > 1)';
 
-    public function render(): View
+    /** Les contacts du carnet selon les filtres en cours (et leur tri). */
+    private function requete(): \Illuminate\Database\Eloquent\Builder
     {
         $triAutorise = in_array($this->tri, ['nom', 'updated_at'], true) ? $this->tri : 'nom';
         $sensAutorise = $this->sens === 'desc' ? 'desc' : 'asc';
 
-        $contacts = Contact::query()
-            ->with(['entreprise', 'etiquettes'])
-            ->avecDernierEnvoi()
+        return Contact::query()
             ->recherche($this->recherche)
             ->when($this->type !== '', fn ($q) => $q->where('type', $this->type))
             ->when($this->etiquette !== '', fn ($q) => $q->whereHas(
@@ -251,7 +250,39 @@ class Liste extends Component
                 fn ($q) => $q->whereDoesntHave('etiquettes', fn ($e) => $e->where('masquer_par_defaut', true))
             )
             ->when($this->doublons, fn ($q) => $q->orderByRaw('LOWER(contacts.email)'))
-            ->orderBy($triAutorise, $sensAutorise)
+            ->orderBy($triAutorise, $sensAutorise);
+    }
+
+    /**
+     * Prépare un lot de mails de prospection avec les contacts filtrés : les
+     * 30 premiers qui peuvent recevoir un mail et n'ont pas encore de brouillon.
+     */
+    public function creerLot(): void
+    {
+        $ids = $this->requete()
+            ->whereNotNull('email')->where('email', '!=', '')
+            ->whereNull('email_invalide_le')
+            ->where('ne_plus_contacter', false)
+            ->whereDoesntHave('lignesLotProspection', fn ($q) => $q->where('statut', \App\Models\LotProspection::FAIT))
+            ->limit(\App\Models\LotProspection::TAILLE_MAX)
+            ->pluck('contacts.id');
+
+        if ($ids->isEmpty()) {
+            session()->flash('message', 'Aucun contact de cette liste ne peut recevoir un mail de prospection (adresse manquante ou invalide, « Ne plus contacter », ou brouillon déjà préparé).');
+
+            return;
+        }
+
+        $lot = \App\Models\LotProspection::creerPour($ids->all(), $this->categorie !== '' && $this->categorie !== 'aucune' ? (int) $this->categorie : null);
+
+        $this->redirectRoute('prospection.lot', $lot, navigate: true);
+    }
+
+    public function render(): View
+    {
+        $contacts = $this->requete()
+            ->with(['entreprise', 'etiquettes'])
+            ->avecDernierEnvoi()
             ->paginate(15);
 
         // On retient les filtres (et la page) pour la prochaine visite.

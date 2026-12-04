@@ -36,14 +36,14 @@ class AssistantFactice implements AssistantIA
         );
     }
 
-    public function redigerProspection(Contact $contact, ?string $angle = null, ?int $categorieId = null): ResultatProspection
+    public function redigerProspection(Contact $contact, ?string $angle = null, ?int $categorieId = null, bool $avecVocal = true): ResultatProspection
     {
         return $this->prospection ?? new ResultatProspection(
             objet: 'Découvrir la formation Prana Vidya',
             corps: 'Bonjour '.$contact->nomComplet().', (brouillon de prospection factice)'
                 .($angle ? ' — '.$angle : ''),
             modele: 'factice',
-            vocal: $contact->canauxVocal() !== []
+            vocal: $avecVocal && $contact->canauxVocal() !== []
                 ? 'Bonjour '.($contact->prenom ?: $contact->nomComplet()).', c’est Laurence. (vocal de premier contact factice)'
                 : null,
         );

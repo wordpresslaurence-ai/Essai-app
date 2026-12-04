@@ -202,7 +202,7 @@ it('affiche l’erreur de l’assistant sans planter', function () {
     $invitation = Invitation::create(['seance_id' => $seance->id, 'contact_id' => Contact::factory()->create()->id]);
     app()->bind(AssistantIA::class, fn () => new class extends AssistantFactice
     {
-        public function redigerProspection(Contact $contact, ?string $angle = null, ?int $categorieId = null): ResultatProspection
+        public function redigerProspection(Contact $contact, ?string $angle = null, ?int $categorieId = null, bool $avecVocal = true): ResultatProspection
         {
             throw new RuntimeException('Offre manquante.');
         }

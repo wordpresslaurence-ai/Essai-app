@@ -8,6 +8,10 @@
         <div class="flex gap-2">
             <a href="{{ route('contacts.newsletter') }}" class="lb-btn lb-btn-ghost" wire:navigate>Export newsletter</a>
             <a href="{{ route('contacts.import') }}" class="lb-btn lb-btn-ghost" wire:navigate>Importer un CSV</a>
+            <button type="button" wire:click="creerLot" class="lb-btn lb-btn-ghost"
+                    wire:confirm="Préparer un lot de mails de prospection avec les contacts de cette liste ? Les 30 premiers qui peuvent recevoir un mail (adresse valide, pas « Ne plus contacter », pas de brouillon déjà préparé) seront repris. Tu choisiras ensuite l'offre et l'angle de chacun.">
+                ✍️ Lot de mails
+            </button>
             <a href="{{ route('contacts.creer') }}" class="lb-btn lb-btn-primary" wire:navigate>+ Nouveau contact</a>
         </div>
     </div>
