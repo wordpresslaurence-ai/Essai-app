@@ -23,7 +23,7 @@ it('ajoute un lien de désinscription personnel au bas du mail de prospection', 
 
     $contact->refresh();
     expect($contact->desinscription_jeton)->toHaveLength(32);
-    expect($page->get('prospectionCorps'))->toEndWith('Pour ne plus recevoir mes messages : '.route('desinscription', $contact->desinscription_jeton));
+    expect($page->get('prospectionCorps'))->toEndWith('Vous ne souhaitez plus recevoir mes messages ? [Se désinscrire]('.route('desinscription', $contact->desinscription_jeton).')');
 
     // Un second brouillon garde le même lien, une seule fois.
     $page->call('redigerProspection');

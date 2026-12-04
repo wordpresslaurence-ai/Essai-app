@@ -334,7 +334,7 @@
                         <div class="lb-label" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px">
                             <span>Mail proposé</span>
                             <button type="button" class="lb-accent" style="font-size:12px;font-weight:600;background:none;border:0;cursor:pointer"
-                                    x-on:click="navigator.clipboard.writeText('Objet : ' + $refs.objet.value + '\n\n' + $refs.corps.value); copie = true; setTimeout(() => copie = false, 2000)">
+                                    x-on:click="navigator.clipboard.writeText('Objet : ' + $refs.objet.value + '\n\n' + window.texteBrut($refs.corps.value)); copie = true; setTimeout(() => copie = false, 2000)">
                                 <span x-show="!copie">Copier</span>
                                 <span x-show="copie" x-cloak>Copié ✓</span>
                             </button>

@@ -97,22 +97,40 @@ class DeposeBrouillon
         return implode("\r\n", $entetes)."\r\n\r\n"
             .'--'.$frontiere."\r\n"
             ."Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"
-            .quoted_printable_encode(str_replace("\n", "\r\n", $corps))."\r\n"
+            .quoted_printable_encode(str_replace("\n", "\r\n", self::texteBrut($corps)))."\r\n"
             .'--'.$frontiere."\r\n"
             ."Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"
             .quoted_printable_encode($html)."\r\n"
             .'--'.$frontiere."--\r\n";
     }
 
+    /** Lien « [texte cliquable](https://…) » écrit dans les mails rédigés par l'assistant. */
+    public const LIEN = '/\[([^\[\]\n]{1,120})\]\((https?:\/\/[^\s)]+)\)/u';
+
     /**
-     * Texte vers HTML, comme « Copier avec liens cliquables » : sur une ligne
-     * « Libellé : https://… », le libellé devient le lien et l'adresse longue est masquée.
+     * Texte vers HTML, comme « Copier avec liens cliquables » :
+     *  - « [Découvrir la journée](https://…) » : seul « Découvrir la journée » est cliquable ;
+     *  - sinon, sur une ligne « Libellé : https://… », le libellé devient le lien.
+     * L'adresse longue est toujours masquée.
      */
     public static function htmlAvecLiens(string $texte): string
     {
         $esc = fn (string $s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
         return implode('<br>', array_map(function (string $ligne) use ($esc) {
+            if (preg_match(self::LIEN, $ligne)) {
+                $morceaux = preg_split(self::LIEN, $ligne, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$ligne];
+                $html = '';
+                for ($i = 0; $i < count($morceaux); $i += 3) {
+                    $html .= $esc($morceaux[$i]);
+                    if (isset($morceaux[$i + 2])) {
+                        $html .= '<a href="'.$esc($morceaux[$i + 2]).'">'.$esc(trim($morceaux[$i + 1])).'</a>';
+                    }
+                }
+
+                return $html;
+            }
+
             if (! preg_match('/(https?:\/\/\S+)/', $ligne, $m, PREG_OFFSET_CAPTURE)) {
                 return $esc($ligne);
             }
@@ -125,5 +143,21 @@ class DeposeBrouillon
 
             return $esc($puce[0] ?? '').'<a href="'.$esc($url).'">'.$esc($libelle !== '' ? $libelle : $url).'</a>'.$esc($apres);
         }, explode("\n", $texte)));
+    }
+
+    /**
+     * Version texte brut (WhatsApp, copie simple, partie texte du mail) :
+     * « [Découvrir la journée](https://…) » devient « Découvrir la journée : https://… »
+     * seul sur sa ligne, ou « Découvrir la journée (https://…) » dans une phrase.
+     */
+    public static function texteBrut(string $texte): string
+    {
+        return implode("\n", array_map(function (string $ligne) {
+            if (preg_match('/^\s*'.trim(self::LIEN, '/u').'\s*$/u', $ligne, $m)) {
+                return trim($m[1]).' : '.$m[2];
+            }
+
+            return (string) preg_replace_callback(self::LIEN, fn ($m) => trim($m[1]).' ('.$m[2].')', $ligne);
+        }, explode("\n", str_replace(["\r\n", "\r"], "\n", $texte))));
     }
 }

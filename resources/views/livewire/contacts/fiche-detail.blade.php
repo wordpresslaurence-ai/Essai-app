@@ -427,7 +427,7 @@
                                     <span>Brouillon proposé</span>
                                     <span style="display:inline-flex;gap:14px">
                                         <button type="button" class="lb-accent" style="font-size:12px;font-weight:600;background:none;border:0;cursor:pointer"
-                                                x-on:click="navigator.clipboard.writeText($refs.brouillon.value); copie = true; setTimeout(() => copie = false, 2000)">
+                                                x-on:click="navigator.clipboard.writeText(window.texteBrut($refs.brouillon.value)); copie = true; setTimeout(() => copie = false, 2000)">
                                             <span x-show="!copie">Copier</span>
                                             <span x-show="copie" x-cloak>Copié ✓</span>
                                         </button>
@@ -559,7 +559,7 @@
                             <span>Mail proposé</span>
                             <span style="display:inline-flex;gap:14px">
                                 <button type="button" class="lb-accent" style="font-size:12px;font-weight:600;background:none;border:0;cursor:pointer"
-                                        x-on:click="navigator.clipboard.writeText('Objet : ' + $refs.objet.value + '\n\n' + $refs.corps.value); copie = true; setTimeout(() => copie = false, 2000)">
+                                        x-on:click="navigator.clipboard.writeText('Objet : ' + $refs.objet.value + '\n\n' + window.texteBrut($refs.corps.value)); copie = true; setTimeout(() => copie = false, 2000)">
                                     <span x-show="!copie">Copier</span>
                                     <span x-show="copie" x-cloak>Copié ✓</span>
                                 </button>
@@ -570,13 +570,14 @@
                                 </button>
                                 @if ($numeroWhatsapp = $contact->numeroWhatsapp())
                                     <button type="button" class="lb-accent" style="font-size:12px;font-weight:600;background:none;border:0;cursor:pointer"
-                                            x-on:click="window.open('https://wa.me/' + @js($numeroWhatsapp) + '?text=' + encodeURIComponent($refs.corps.value), '_blank')">
+                                            x-on:click="window.open('https://wa.me/' + @js($numeroWhatsapp) + '?text=' + encodeURIComponent(window.texteBrut($refs.corps.value)), '_blank')">
                                         💬 Envoyer par WhatsApp
                                     </button>
                                 @endif
                             </span>
                         </div>
                         <textarea wire:model="prospectionCorps" x-ref="corps" rows="9" class="lb-field" style="margin-top:6px"></textarea>
+                        <p class="lb-muted" style="font-size:11.5px;margin-top:4px">Les liens s'écrivent <code>[texte cliquable](adresse)</code> : seul le texte entre crochets sera cliquable dans le mail.</p>
 
                         @if (filled($contact->email))
                             <div class="flex flex-wrap items-center gap-2" style="margin-top:10px">
@@ -897,33 +898,4 @@
         </div>
     </div>
 
-    <script>
-        window.copierAvecLiens = window.copierAvecLiens || async function (texte) {
-            const esc = function (s) {
-                return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            };
-            const lignes = texte.split('\n').map(function (ligne) {
-                const m = ligne.match(/(https?:\/\/\S+)/);
-                if (!m) { return esc(ligne); }
-                const url = m[1];
-                const avant = ligne.slice(0, m.index);
-                const apres = ligne.slice(m.index + url.length);
-                const puceMatch = avant.match(/^[\s\-–•*]+/);
-                const puce = puceMatch ? puceMatch[0] : '';
-                const label = avant.replace(/^[\s\-–•*]+/, '').replace(/[\s:–-]+$/, '').trim();
-                const href = url.replace(/"/g, '%22');
-                const lien = '<a href="' + href + '">' + esc(label || url) + '</a>';
-                return esc(puce) + lien + esc(apres);
-            });
-            const html = lignes.join('<br>');
-            try {
-                await navigator.clipboard.write([new ClipboardItem({
-                    'text/html': new Blob([html], { type: 'text/html' }),
-                    'text/plain': new Blob([texte], { type: 'text/plain' })
-                })]);
-            } catch (e) {
-                await navigator.clipboard.writeText(texte);
-            }
-        };
-    </script>
 </div>

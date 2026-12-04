@@ -122,3 +122,25 @@ it('ne propose pas de vocal sans Instagram, LinkedIn ni téléphone', function (
         ->assertDontSee('Script du vocal')
         ->assertSet('prospectionVocal', null);
 });
+
+it('ne rend cliquable que le texte entre crochets d’un lien [texte](adresse)', function () {
+    $texte = "Bonjour Marie,\nPour tout savoir : [Découvrir la journée](https://exemple.be/aura?a=1&b=2), ou [Réserver une visio](https://cal.exemple.be/visio).\n[Se désinscrire](https://crm.exemple.be/desinscription/abc)\nLe programme : https://exemple.be/p";
+
+    expect(DeposeBrouillon::htmlAvecLiens($texte))->toBe(
+        'Bonjour Marie,<br>'
+        .'Pour tout savoir : <a href="https://exemple.be/aura?a=1&amp;b=2">Découvrir la journée</a>, ou <a href="https://cal.exemple.be/visio">Réserver une visio</a>.<br>'
+        .'<a href="https://crm.exemple.be/desinscription/abc">Se désinscrire</a><br>'
+        .'<a href="https://exemple.be/p">Le programme</a>'
+    );
+
+    expect(DeposeBrouillon::texteBrut($texte))->toBe(
+        "Bonjour Marie,\n"
+        ."Pour tout savoir : Découvrir la journée (https://exemple.be/aura?a=1&b=2), ou Réserver une visio (https://cal.exemple.be/visio).\n"
+        ."Se désinscrire : https://crm.exemple.be/desinscription/abc\n"
+        .'Le programme : https://exemple.be/p'
+    );
+
+    // La partie texte du brouillon n'affiche pas les crochets.
+    $message = DeposeBrouillon::construireMessage('yoga@exemple.be', 'marie@exemple.be', 'Journée', "Voir : [Découvrir la journée](https://exemple.be/aura)");
+    expect(quoted_printable_decode($message))->toContain('Voir : Découvrir la journée (https://exemple.be/aura)');
+});

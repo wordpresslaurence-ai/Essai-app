@@ -154,8 +154,12 @@ class AssistantClaude implements AssistantIA
             présente pas comme une formation si ce n'en est pas une.
             Appuie-toi uniquement sur « l'offre & les liens » et le contexte du contact fournis :
             n'invente aucun fait, prix ou date qui n'y figure pas. Tu ne peux PAS ouvrir les liens :
-            fonde-toi sur la description fournie et présente les liens comme des appels à l'action
-            (« en savoir plus », « s'inscrire »). Style : expert, crédible et chaleureux, JAMAIS
+            fonde-toi sur la description fournie et présente les liens comme des appels à l'action.
+            Écris chaque lien sous la forme [texte cliquable](adresse) : un texte court de
+            2 à 5 mots (ex. [Découvrir la journée](https://…), [Réserver une visio](https://…)), en
+            reprenant le libellé fourni s'il y en a un. N'écris jamais une adresse web en clair, et ne
+            rends pas toute une phrase cliquable.
+            Style : expert, crédible et chaleureux, JAMAIS
             insistant ni trop commercial ; donne sincèrement envie avec une invitation claire et
             motivante. Personnalise avec les infos du contact. Rédige un mail COMPLET et termine
             toujours tes phrases (ne t'arrête jamais au milieu d'une phrase). Réponds UNIQUEMENT par
@@ -313,7 +317,9 @@ class AssistantClaude implements AssistantIA
             - Redis en une phrase le bénéfice concret de ce qui était proposé, avec un détail
               précis et vrai du mail ou du contact. Date, lieu, prix SEULEMENT s'ils figurent dans
               le fil. N'invente rien. Aucune promesse de soin ni de résultat sur la santé.
-            - Si un lien figurait dans le mail précédent, reprends-le tel quel.
+            - Si un lien figurait dans le mail précédent, reprends-le sous la forme [texte cliquable](adresse),
+              avec un texte court de 2 à 5 mots (ex. [Découvrir la journée](https://…)) : jamais
+              d'adresse en clair, jamais une phrase entière cliquable.
             - Termine par UNE question facile à laquelle on répond en un mot, puis une porte de
               sortie légère (« si ce n'est pas le moment, aucun souci »). Signe « Laurence ».
             - Vouvoiement, sauf si le fil tutoie. Ton chaleureux, simple, jamais insistant.
@@ -390,7 +396,9 @@ class AssistantClaude implements AssistantIA
             aux questions et points soulevés dans le fil ci-dessous. Style : chaleureux, professionnel,
             clair et concret, jamais insistant. N'invente AUCUN fait, prix, date ou engagement qui ne
             figure pas dans le fil : si une information manque, propose d'en convenir ensemble plutôt
-            que de l'inventer. Rédige un mail COMPLET et termine toujours tes phrases, signé « Laurence ».
+            que de l'inventer. Si tu donnes un lien, écris-le [texte cliquable](adresse) avec un texte
+            court de 2 à 5 mots, jamais d'adresse en clair. Rédige un mail COMPLET et termine toujours
+            tes phrases, signé « Laurence ».
             Réponds UNIQUEMENT par un objet JSON avec les clés "objet" (commence par « Re: » si pertinent)
             et "corps" (le mail complet).
             TXT;

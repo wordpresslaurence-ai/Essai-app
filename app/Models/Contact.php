@@ -442,7 +442,7 @@ class Contact extends Model
     /** Pied ajouté au bas des mails de prospection et de relance. */
     public function piedDesinscription(): string
     {
-        return "\n\n—\nPour ne plus recevoir mes messages : ".$this->lienDesinscription();
+        return "\n\n—\nVous ne souhaitez plus recevoir mes messages ? [Se désinscrire](".$this->lienDesinscription().')';
     }
 
     /** Ajoute le pied de désinscription à un mail, s'il n'y est pas déjà. */
