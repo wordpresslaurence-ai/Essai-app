@@ -635,7 +635,7 @@
                         @endif
 
                         <p class="lb-muted" style="font-size:11.5px;margin-top:10px">
-                            Relis, ajuste, puis dépose-le dans tes brouillons (liens cliquables, adressé au contact) ou copie-le — tu l'envoies depuis ta boîte mail{{ $contact->numeroWhatsapp() ? ', ou par WhatsApp (le texte s’ouvre dans la conversation, sans l’objet, et rien ne part sans ton accord)' : '' }}.@if (! $contact->numeroWhatsapp()) Pour l'envoi par WhatsApp, ajoute un numéro de téléphone à la fiche. @endif « Liens cliquables » colle le mail mis en forme (libellés cliquables, URL longue masquée). Une tâche « à envoyer » a été ajoutée à ce contact pour garder la trace.
+                            Relis, ajuste, puis dépose-le dans tes brouillons (liens cliquables, adressé au contact) ou copie-le — tu l'envoies depuis ta boîte mail{{ $contact->numeroWhatsapp() ? ', ou par WhatsApp (le texte s’ouvre dans la conversation, sans l’objet, et rien ne part sans ton accord)' : '' }}.@if (! $contact->numeroWhatsapp()) Pour l'envoi par WhatsApp, ajoute un numéro de téléphone à la fiche. @endif « Liens cliquables » colle le mail mis en forme (libellés cliquables, URL longue masquée).
                         </p>
                     </div>
                 @else

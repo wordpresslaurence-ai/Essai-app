@@ -110,7 +110,7 @@ it('affiche un espace vide avant toute analyse', function () {
         ->assertSee('Pas encore');
 });
 
-it('rédige une prospection, affiche le brouillon et crée une tâche de trace', function () {
+it('rédige une prospection et affiche le brouillon, sans créer de tâche', function () {
     $this->app->bind(AssistantIA::class, fn () => new AssistantFactice(
         prospection: new ResultatProspection(
             objet: 'Rejoindre la formation Prana Vidya',
@@ -128,18 +128,5 @@ it('rédige une prospection, affiche le brouillon et crée une tâche de trace',
         ->assertSet('prospectionObjet', 'Rejoindre la formation Prana Vidya');
 
     expect(App\Models\Activite::where('contact_id', $contact->id)
-        ->where('titre', 'like', 'Envoyer le mail de prospection%')->count())->toBe(1);
-});
-
-it('ne crée pas de doublon de tâche de prospection si on régénère', function () {
-    $this->app->bind(AssistantIA::class, fn () => new AssistantFactice(
-        prospection: new ResultatProspection(objet: 'O', corps: 'C', modele: 't')
-    ));
-    $contact = Contact::factory()->create();
-
-    $c = Livewire::test(FicheDetail::class, ['contact' => $contact]);
-    $c->call('redigerProspection');
-    $c->call('redigerProspection');
-
-    expect(App\Models\Activite::where('contact_id', $contact->id)->count())->toBe(1);
+        ->where('titre', 'like', 'Envoyer le mail de prospection%')->count())->toBe(0);
 });

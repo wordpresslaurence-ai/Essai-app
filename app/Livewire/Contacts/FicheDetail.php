@@ -668,8 +668,8 @@ class FicheDetail extends Component
     }
 
     /**
-     * Rédige un brouillon de mail de prospection via l'assistant et garde une
-     * trace sous forme de tâche « à envoyer » (dédupliquée par contact).
+     * Rédige un brouillon de mail de prospection via l'assistant (sans créer de
+     * tâche : le mail envoyé est retrouvé dans les « Envoyés » à la synchronisation).
      */
     public function redigerProspection(): void
     {
@@ -690,26 +690,6 @@ class FicheDetail extends Component
             $this->prospectionObjet = $r->objet;
             $this->prospectionCorps = $this->contact->avecDesinscription($r->corps);
             $this->prospectionVocal = $r->vocal;
-
-            $titre = 'Envoyer le mail de prospection à '.$this->contact->nomComplet();
-            $notes = 'Objet : '.$r->objet."\n\n".$this->prospectionCorps
-                .($r->vocal ? "\n\n— Script du vocal —\n".$r->vocal : '');
-
-            $tache = Activite::where('contact_id', $this->contact->id)
-                ->whereNull('terminee_at')
-                ->where('titre', 'like', 'Envoyer le mail de prospection%')
-                ->first();
-
-            if ($tache) {
-                $tache->update(['titre' => $titre, 'notes' => $notes, 'type' => Activite::TYPE_TACHE]);
-            } else {
-                Activite::create([
-                    'titre' => $titre,
-                    'type' => Activite::TYPE_TACHE,
-                    'contact_id' => $this->contact->id,
-                    'notes' => $notes,
-                ]);
-            }
         } catch (Throwable $e) {
             $this->prospectionErreur = $e->getMessage();
         }

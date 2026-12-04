@@ -110,7 +110,7 @@ it('propose le script d’un vocal sous le mail quand le contact a Instagram', f
         ->assertSee('https://instagram.com/marie.yoga')
         ->assertSet('prospectionVocal', 'Bonjour Marie, c’est Laurence. (vocal de premier contact factice)');
 
-    expect(App\Models\Activite::where('contact_id', $contact->id)->first()->notes)->toContain('Script du vocal');
+    expect(App\Models\Activite::where('contact_id', $contact->id)->count())->toBe(0);
 });
 
 it('ne propose pas de vocal sans Instagram, LinkedIn ni téléphone', function () {
