@@ -56,6 +56,9 @@ class BoitesEmail extends Component
     /** @var list<array{dossier: string, envoi: bool, lu: bool, ouvert: bool, messages_30j: int}> */
     public array $diagnostic = [];
 
+    /** @var list<array{date: string, dossier: string, a: string, objet: string, statut: string, ok: bool}> Derniers mails envoyés, et ce que le CRM en fait. */
+    public array $derniersEnvoyes = [];
+
     public function nouvelle(): void
     {
         $this->reset([
@@ -167,9 +170,56 @@ class BoitesEmail extends Component
             $this->message = 'Connexion réussie pour « '.$boite->nomAffichage().' ».';
             $this->diagnosticId = $boite->id;
             $this->diagnostic = $lecteur->diagnostic($boite);
+            $this->derniersEnvoyes = $this->expliquerEnvoyes($boite, $lecteur->derniersEnvoyes($boite));
         } catch (Throwable $e) {
             $this->erreur = $e->getMessage();
         }
+    }
+
+    /**
+     * Pour chacun des derniers mails envoyés : déjà importé (sur quelle fiche), à
+     * importer à la prochaine synchronisation, trop ancien (« Relire 90 jours »),
+     * ou sans fiche à cette adresse.
+     *
+     * @param  list<array{dossier: string, message: \App\Services\Email\MessageEmail}>  $envoyes
+     */
+    private function expliquerEnvoyes(BoiteEmail $boite, array $envoyes): array
+    {
+        $lignes = [];
+        $adresseBoite = mb_strtolower(trim((string) $boite->email));
+
+        foreach ($envoyes as ['dossier' => $dossier, 'message' => $m]) {
+            $destinataires = array_values(array_filter(
+                array_map(fn ($a) => mb_strtolower(trim($a)), $m->destinataires),
+                fn ($a) => $a !== '' && $a !== $adresseBoite,
+            ));
+
+            $importe = \App\Models\Email::with('contact')->where('message_id', mb_substr($m->messageId, 0, 255))->first();
+            $contact = $destinataires === [] ? null : \App\Models\Contact::query()
+                ->where(fn ($q) => $q->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(email)'), $destinataires)
+                    ->orWhereHas('adressesEmail', fn ($a) => $a->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(adresse)'), $destinataires)))
+                ->first();
+
+            [$statut, $ok] = match (true) {
+                $importe !== null => ['Importé ✓ sur la fiche de '.($importe->contact?->nomComplet() ?? '?'), true],
+                $destinataires === [] => ['Pas de destinataire lisible dans le champ « À »', false],
+                $contact === null => ['Aucune fiche avec l’adresse '.implode(', ', $destinataires).' : ajoute-la sur la bonne fiche', false],
+                $boite->derniere_synchro_at !== null && $m->date->lessThan($boite->derniere_synchro_at->copy()->subDay())
+                    => ['Pas importé : plus ancien que la dernière synchronisation. Utilise « Relire 90 jours », puis synchronise (fiche de '.$contact->nomComplet().')', false],
+                default => ['Pas encore importé : sera rattaché à '.$contact->nomComplet().' à la prochaine synchronisation', false],
+            };
+
+            $lignes[] = [
+                'date' => $m->date->copy()->setTimezone(config('app.timezone_affichage', 'Europe/Brussels'))->format('d/m/Y H:i'),
+                'dossier' => $dossier,
+                'a' => implode(', ', $m->destinataires) ?: '—',
+                'objet' => (string) ($m->objet ?: '(sans objet)'),
+                'statut' => $statut,
+                'ok' => $ok,
+            ];
+        }
+
+        return $lignes;
     }
 
     /**

@@ -223,3 +223,32 @@ it('montre les dossiers lus au test de la boîte et permet de relire 90 jours', 
 
     expect($boite->fresh()->derniere_synchro_at)->toBeNull();
 });
+
+it('explique, au test de la boîte, ce que le CRM fait des derniers mails envoyés', function () {
+    $this->actingAs(App\Models\User::factory()->create());
+    $boite = App\Models\BoiteEmail::factory()->create(['email' => 'laurence@homeharmony.be', 'active' => true, 'derniere_synchro_at' => now()->subHour()]);
+    $marie = App\Models\Contact::factory()->create(['prenom' => 'Marie', 'nom' => 'Durand', 'email' => 'marie@exemple.be']);
+    $paul = App\Models\Contact::factory()->create(['prenom' => 'Paul', 'nom' => 'Petit', 'email' => 'Paul@Exemple.be']);
+    App\Models\Email::create(['contact_id' => $marie->id, 'direction' => 'sortant', 'de' => 'laurence@homeharmony.be', 'a' => 'marie@exemple.be',
+        'objet' => 'Journée aura', 'date_email' => now()->subDays(2), 'message_id' => '<importe@x>', 'boite' => 'laurence@homeharmony.be']);
+
+    $envoye = fn (string $id, string $a, $date) => new App\Services\Email\MessageEmail(messageId: $id, expediteur: 'laurence@homeharmony.be',
+        destinataires: [$a], objet: 'Journée aura', texte: null, date: $date, envoye: true);
+    $this->app->bind(App\Services\Email\LecteurEmails::class, fn () => new App\Services\Email\LecteurFactice([
+        $envoye('<importe@x>', 'marie@exemple.be', now()->subDays(2)),
+        $envoye('<nouveau@x>', 'paul@exemple.be', now()->subMinutes(10)),
+        $envoye('<ancien@x>', 'paul@exemple.be', now()->subDays(5)),
+        $envoye('<inconnu@x>', 'contact@cubanohair.fr', now()->subMinutes(5)),
+    ]));
+
+    $page = Livewire\Livewire::test(App\Livewire\Reglages\BoitesEmail::class)->call('tester', $boite->id);
+    $statuts = collect($page->get('derniersEnvoyes'))->pluck('statut', 'a');
+
+    expect($statuts['marie@exemple.be'])->toBe('Importé ✓ sur la fiche de Marie Durand');
+    expect($statuts['contact@cubanohair.fr'])->toStartWith('Aucune fiche avec l’adresse contact@cubanohair.fr');
+    expect(collect($page->get('derniersEnvoyes'))->where('a', 'paul@exemple.be')->pluck('statut')->all())->toBe([
+        'Pas encore importé : sera rattaché à Paul Petit à la prochaine synchronisation',
+        'Pas importé : plus ancien que la dernière synchronisation. Utilise « Relire 90 jours », puis synchronise (fiche de Paul Petit)',
+    ]);
+    $page->assertSee('Tes derniers mails envoyés');
+});

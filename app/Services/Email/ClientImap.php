@@ -126,6 +126,52 @@ class ClientImap implements LecteurEmails
         return array_values(array_unique($noms));
     }
 
+    public function derniersEnvoyes(BoiteEmail $boite, int $nombre = 8): array
+    {
+        $this->verifierExtension();
+        $this->verifierIdentifiants($boite);
+        $resultat = [];
+
+        foreach ($this->dossiersLus($boite) as $dossier) {
+            if (strtoupper($dossier) === 'INBOX') {
+                continue;
+            }
+            $flux = @imap_open($boite->chaineImap($dossier), $boite->email, (string) $boite->secret(), OP_READONLY, 1);
+            if ($flux === false) {
+                continue;
+            }
+
+            $uids = imap_search($flux, 'ALL', SE_UID) ?: [];
+            foreach (array_slice(array_reverse($uids), 0, $nombre) as $uid) {
+                $entete = imap_rfc822_parse_headers(imap_fetchheader($flux, $uid, FT_UID));
+                $de = $this->premiereAdresse($entete->from ?? []);
+                if ($de === null) {
+                    continue;
+                }
+                $messageId = isset($entete->message_id) ? trim($entete->message_id) : '';
+                if ($messageId === '') {
+                    $messageId = '<sans-id-'.sha1(mb_strtolower($de).'|'.implode(',', $this->toutesAdresses($entete->to ?? []))
+                        .'|'.($entete->date ?? '').'|'.($entete->subject ?? '')).'@crm>';
+                }
+                $resultat[] = ['dossier' => $dossier, 'message' => new MessageEmail(
+                    messageId: $messageId,
+                    expediteur: $de,
+                    destinataires: $this->toutesAdresses($entete->to ?? []),
+                    objet: isset($entete->subject) ? $this->decoder($entete->subject) : null,
+                    texte: null,
+                    date: $this->parserDate($entete->date ?? null),
+                    envoye: true,
+                )];
+            }
+            imap_close($flux);
+        }
+        imap_errors();
+
+        usort($resultat, fn ($a, $b) => $b['message']->date <=> $a['message']->date);
+
+        return array_slice($resultat, 0, $nombre);
+    }
+
     public function diagnostic(BoiteEmail $boite): array
     {
         $this->verifierExtension();

@@ -195,6 +195,17 @@
                     @else
                         <p class="lb-muted" style="margin-top:6px">Le serveur n'a pas donné la liste de ses autres dossiers.</p>
                     @endif
+                    @if ($derniersEnvoyes !== [])
+                        <div style="font-weight:600;margin:10px 0 4px">Tes derniers mails envoyés, et ce que le CRM en fait</div>
+                        <ul style="display:flex;flex-direction:column;gap:4px">
+                            @foreach ($derniersEnvoyes as $e)
+                                <li>
+                                    <span class="lb-muted">{{ $e['date'] }} · <code>{{ $e['dossier'] }}</code></span> — à {{ $e['a'] }} — « {{ \Illuminate\Support\Str::limit($e['objet'], 60) }} »<br>
+                                    <span style="color:{{ $e['ok'] ? 'var(--mint-deep)' : 'var(--terra)' }};font-weight:600">{{ $e['statut'] }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                     @if ($envois->where('ouvert', true)->isEmpty())
                         <p style="color:var(--terra);font-weight:600;margin-top:6px">Aucun dossier d'envoi trouvé : les mails envoyés ne peuvent pas être lus. Indique le nom du dossier « Envoyés » dans « Modifier ».</p>
                     @elseif ($envois->sum('messages_30j') === 0)

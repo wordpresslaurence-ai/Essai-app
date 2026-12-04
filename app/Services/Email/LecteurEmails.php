@@ -33,4 +33,12 @@ interface LecteurEmails
      */
     public function diagnostic(BoiteEmail $boite): array;
 
+    /**
+     * Pour le diagnostic : les derniers mails des dossiers d'envoi (les plus
+     * récents d'abord), quelle que soit leur date, sans leur corps.
+     *
+     * @return list<array{dossier: string, message: MessageEmail}>
+     */
+    public function derniersEnvoyes(BoiteEmail $boite, int $nombre = 8): array;
+
 }

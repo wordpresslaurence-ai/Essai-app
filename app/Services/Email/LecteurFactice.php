@@ -44,6 +44,15 @@ class LecteurFactice implements LecteurEmails
         ];
     }
 
+    public function derniersEnvoyes(BoiteEmail $boite, int $nombre = 8): array
+    {
+        $source = $this->parBoite[$boite->email] ?? $this->messages;
+        $envoyes = array_values(array_filter($source, fn (MessageEmail $m) => $m->envoye));
+        usort($envoyes, fn ($a, $b) => $b->date <=> $a->date);
+
+        return array_map(fn ($m) => ['dossier' => 'INBOX.Sent', 'message' => $m], array_slice($envoyes, 0, $nombre));
+    }
+
     public function recupererDepuis(BoiteEmail $boite, ?CarbonInterface $depuis): array
     {
         $source = $this->parBoite[$boite->email] ?? $this->messages;
