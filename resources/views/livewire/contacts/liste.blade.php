@@ -21,6 +21,14 @@
         <div class="lb-alert lb-alert-success mt-5">{{ session('message') }}</div>
     @endif
 
+    {{-- Lot de mails de prospection pas terminé --}}
+    @if ($lotEnCours)
+        <div class="lb-alert mt-5 flex flex-wrap items-center justify-between gap-3" style="background:var(--lav-tint,#efeafe);color:var(--ink)">
+            <span>✍️ Un lot de mails de prospection n'est pas terminé : {{ $lotEnCours->faits_count }} brouillon(s) sur {{ $lotEnCours->lignes_count }}.</span>
+            <a href="{{ route('prospection.lot', $lotEnCours) }}" wire:navigate class="lb-btn lb-btn-ghost" style="padding:7px 13px;font-size:12.5px;text-decoration:none">Reprendre le lot</a>
+        </div>
+    @endif
+
     {{-- Alerte doublons --}}
     @if ($nbDoublons > 0 && ! $doublons)
         <div class="lb-alert mt-5 flex flex-wrap items-center justify-between gap-3" style="background:var(--gold-tint);color:var(--ink)">

@@ -139,3 +139,15 @@ it('exige l’offre et la boîte avant de lancer', function () {
 
     expect($lot->fresh()->statut)->toBe(LotProspection::PREPARATION);
 });
+
+it('propose de reprendre un lot pas terminé depuis le carnet', function () {
+    $lot = LotProspection::creerPour(Contact::factory()->count(2)->create()->pluck('id')->all());
+
+    Livewire::test(Liste::class)
+        ->assertSee('Un lot de mails de prospection n')
+        ->assertSee('0 brouillon(s) sur 2')
+        ->assertSeeHtml(route('prospection.lot', $lot));
+
+    $lot->update(['statut' => LotProspection::TERMINE]);
+    Livewire::test(Liste::class)->assertDontSee('Reprendre le lot');
+});

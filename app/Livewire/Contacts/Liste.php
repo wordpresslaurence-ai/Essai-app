@@ -292,6 +292,10 @@ class Liste extends Component
             'contacts' => $contacts,
             'etiquettes' => Etiquette::orderBy('nom')->get(),
             'nbDoublons' => Contact::whereRaw(self::ADRESSES_EN_DOUBLE)->count(),
+            'lotEnCours' => \App\Models\LotProspection::where('statut', '!=', \App\Models\LotProspection::TERMINE)
+                ->whereHas('lignes', fn ($q) => $q->where('statut', '!=', \App\Models\LotProspection::FAIT))
+                ->withCount(['lignes', 'lignes as faits_count' => fn ($q) => $q->where('statut', \App\Models\LotProspection::FAIT)])
+                ->latest('id')->first(),
             'poles' => Pole::with('categories')->orderBy('ordre')->orderBy('nom')->get(),
         ]);
     }
