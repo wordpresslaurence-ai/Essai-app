@@ -105,6 +105,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('reglages/newsletter', \App\Livewire\Reglages\Newsletter::class)->name('reglages.newsletter');
     Route::get('newsletters', \App\Livewire\Newsletters\Liste::class)->name('newsletters.index');
     Route::get('newsletters/{newsletter}', \App\Livewire\Newsletters\Editeur::class)->name('newsletters.editer');
+    Route::get('newsletters/{newsletter}/envoi', \App\Livewire\Newsletters\Envoi::class)->name('newsletters.envoi');
     Route::get('reglages/modeles', \App\Livewire\Reglages\ModelesMessage::class)->name('reglages.modeles');
 
     // Sauvegarde : téléchargement des données métier (sans secrets)

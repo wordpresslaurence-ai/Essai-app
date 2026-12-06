@@ -6,10 +6,23 @@
             <div class="lb-eyebrow">Newsletter · {{ $newsletter->statut === 'brouillon' ? 'brouillon' : $newsletter->statut }}</div>
             <h1 class="lb-h1">{{ $objet ?: 'Sans objet' }}</h1>
         </div>
-        <button type="button" wire:click="enregistrer" class="lb-btn lb-btn-primary">
-            <span wire:loading.remove wire:target="enregistrer">Enregistrer</span><span wire:loading wire:target="enregistrer">Enregistrement…</span>
-        </button>
+        <div class="flex flex-wrap gap-2">
+            @if ($newsletter->estBrouillon())
+                <button type="button" wire:click="enregistrer" class="lb-btn lb-btn-ghost">
+                    <span wire:loading.remove wire:target="enregistrer">Enregistrer</span><span wire:loading wire:target="enregistrer">Enregistrement…</span>
+                </button>
+            @endif
+            <button type="button" wire:click="allerEnvoi" class="lb-btn lb-btn-primary">
+                {{ $newsletter->estBrouillon() ? 'Passer à l’envoi →' : 'Suivre l’envoi →' }}
+            </button>
+        </div>
     </div>
+
+    @unless ($newsletter->estBrouillon())
+        <div class="lb-alert mt-4" style="background:var(--gold-tint);color:var(--ink)">
+            Cette newsletter est {{ mb_strtolower($newsletter->libelleStatut()) }} : elle ne peut plus être modifiée. Pour en faire une nouvelle à partir d'elle, utilise « Dupliquer » dans la liste des newsletters.
+        </div>
+    @endunless
 
     @if ($identiteManquante)
         <div class="lb-alert mt-4" style="background:var(--gold-tint);color:var(--ink)">

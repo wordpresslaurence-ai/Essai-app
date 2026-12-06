@@ -723,6 +723,10 @@
                         <span class="lb-tag" style="background:var(--surface);color:var(--text-muted)">Pas abonné(e)</span>
                     @endif
                 </div>
+                @php $derniereNl = \App\Models\NewsletterEnvoi::with('newsletter')->where('contact_id', $contact->id)->where('statut', 'envoye')->latest('envoye_le')->first(); @endphp
+                @if ($derniereNl)
+                    <p class="lb-muted" style="font-size:12.5px;margin-top:6px">Dernière reçue : « {{ \Illuminate\Support\Str::limit($derniereNl->newsletter?->objet, 50) }} », le {{ $derniereNl->envoye_le->format('d/m/Y') }}</p>
+                @endif
                 @if ($contact->abonneNewsletter())
                     <p class="lb-muted" style="font-size:12.5px;margin-top:6px">Depuis le {{ $contact->newsletter_inscrit_le->format('d/m/Y') }} · {{ $contact->newsletter_source }}</p>
                     <button type="button" wire:click="desinscrireNewsletter" wire:confirm="Désinscrire ce contact de la newsletter ?" class="lb-accent" style="font-size:12px;background:none;border:0;cursor:pointer;padding:0;margin-top:4px">Désinscrire de la newsletter</button>

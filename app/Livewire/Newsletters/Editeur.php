@@ -98,6 +98,11 @@ class Editeur extends Component
 
     public function enregistrer(): void
     {
+        // Une newsletter en cours d'envoi ou envoyée ne change plus (les mails déjà partis non plus).
+        if (! $this->newsletter->fresh()->estBrouillon()) {
+            return;
+        }
+
         $this->validate([
             'objet' => ['required', 'string', 'max:200'],
             'apercu' => ['nullable', 'string', 'max:250'],
@@ -114,6 +119,13 @@ class Editeur extends Component
             'apercu' => trim($this->apercu),
             'blocs' => array_values($this->blocs),
         ]);
+    }
+
+    /** Enregistre (si c'est encore un brouillon), puis ouvre la page d'envoi. */
+    public function allerEnvoi(): void
+    {
+        $this->enregistrer();
+        $this->redirectRoute('newsletters.envoi', $this->newsletter, navigate: true);
     }
 
     /** Envoie la newsletter à soi-même pour la voir dans une vraie messagerie. */

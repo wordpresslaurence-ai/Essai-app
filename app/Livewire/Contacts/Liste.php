@@ -269,7 +269,7 @@ class Liste extends Component
         $ids = $this->requete()
             ->whereNotNull('email')->where('email', '!=', '')
             ->whereNull('email_invalide_le')
-            ->where('ne_plus_contacter', false)
+            ->where(fn ($q) => $q->whereNull('ne_plus_contacter')->orWhere('ne_plus_contacter', false))
             ->whereDoesntHave('lignesLotProspection', fn ($q) => $q->where('statut', \App\Models\LotProspection::FAIT))
             ->limit(\App\Models\LotProspection::TAILLE_MAX)
             ->pluck('contacts.id');

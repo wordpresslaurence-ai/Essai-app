@@ -13,10 +13,10 @@
     <div class="lb-people mt-5">
         @forelse ($newsletters as $n)
             <div class="lb-prow" wire:key="nl-{{ $n->id }}">
-                <span class="lb-tag" style="background:var(--gold-tint);color:var(--accent)">{{ $n->statut === 'brouillon' ? 'Brouillon' : ucfirst($n->statut) }}</span>
+                <span class="lb-tag" style="{{ $n->statut === 'envoyee' ? 'background:var(--mint-tint);color:var(--mint-deep)' : 'background:var(--gold-tint);color:var(--accent)' }}">{{ $n->libelleStatut() }}</span>
                 <a href="{{ route('newsletters.editer', $n) }}" wire:navigate style="min-width:0;flex:1;text-decoration:none;color:inherit">
                     <div class="nm lb-truncate">{{ $n->objet }}</div>
-                    <div class="mt lb-truncate">Modifiée le {{ $n->updated_at->format('d/m/Y') }}@if ($n->test_envoye_le) · test envoyé le {{ $n->test_envoye_le->format('d/m/Y') }}@endif</div>
+                    <div class="mt lb-truncate">Modifiée le {{ $n->updated_at->format('d/m/Y') }}@if ($n->test_envoye_le) · test envoyé le {{ $n->test_envoye_le->format('d/m/Y') }}@endif @if (! $n->estBrouillon()) · {{ $n->envois()->where('statut', 'envoye')->count() }}/{{ $n->envois()->count() }} envoyée(s)@endif</div>
                 </a>
                 <div style="margin-left:auto;display:flex;gap:8px;flex:none">
                     <button type="button" wire:click="dupliquer({{ $n->id }})" class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px">Dupliquer</button>

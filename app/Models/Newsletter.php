@@ -12,6 +12,16 @@ class Newsletter extends Model
 {
     public const BROUILLON = 'brouillon';
 
+    public const EN_ENVOI = 'en_envoi';
+
+    public const ENVOYEE = 'envoyee';
+
+    public const STATUTS = [
+        self::BROUILLON => 'Brouillon',
+        self::EN_ENVOI => 'En cours d’envoi',
+        self::ENVOYEE => 'Envoyée',
+    ];
+
     public const TYPES_BLOCS = [
         'titre' => 'Titre',
         'texte' => 'Texte',
@@ -25,6 +35,21 @@ class Newsletter extends Model
     protected function casts(): array
     {
         return ['blocs' => 'array', 'test_envoye_le' => 'datetime'];
+    }
+
+    public function envois(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(NewsletterEnvoi::class);
+    }
+
+    public function estBrouillon(): bool
+    {
+        return $this->statut === self::BROUILLON;
+    }
+
+    public function libelleStatut(): string
+    {
+        return self::STATUTS[$this->statut] ?? $this->statut;
     }
 
     /** @return list<array<string, string>> */
