@@ -27,6 +27,7 @@ class ClientImap implements LecteurEmails
         }
 
         imap_close($flux);
+        self::viderErreurs();
 
         return true;
     }
@@ -59,6 +60,10 @@ class ClientImap implements LecteurEmails
 
             imap_close($flux);
         }
+
+        // Vide les erreurs IMAP des dossiers absents (ex. « Sent » chez Hostinger, où
+        // tout est sous « INBOX. ») : sinon PHP les signale en fin de requête.
+        self::viderErreurs();
 
         return $messages;
     }
@@ -121,7 +126,7 @@ class ClientImap implements LecteurEmails
                 break;
             }
         }
-        imap_errors();
+        self::viderErreurs();
 
         return array_values(array_unique($noms));
     }
@@ -165,7 +170,7 @@ class ClientImap implements LecteurEmails
             }
             imap_close($flux);
         }
-        imap_errors();
+        self::viderErreurs();
 
         usort($resultat, fn ($a, $b) => $b['message']->date <=> $a['message']->date);
 
@@ -196,7 +201,7 @@ class ClientImap implements LecteurEmails
                 imap_close($flux);
             }
         }
-        imap_errors();
+        self::viderErreurs();
 
         return $lignes;
     }
@@ -494,5 +499,14 @@ class ClientImap implements LecteurEmails
         }
 
         return 'Connexion refusée : '.$dernier;
+    }
+
+    /** Vide les piles d'erreurs et d'alertes IMAP (elles seraient sinon signalées en fin de requête). */
+    private static function viderErreurs(): void
+    {
+        if (function_exists('imap_errors')) {
+            imap_errors();
+            imap_alerts();
+        }
     }
 }
