@@ -21,7 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Réception des réservations du site : appel de serveur à serveur, protégé
         // par un jeton secret dans l'adresse (pas de session, donc pas de jeton CSRF).
-        $middleware->validateCsrfTokens(except: ['webhooks/*']);
+        // « newsletter/desinscription/* » : désinscription en un clic depuis Gmail ou
+        // Outlook (RFC 8058), qui envoient un POST sans jeton CSRF.
+        $middleware->validateCsrfTokens(except: ['webhooks/*', 'newsletter/desinscription/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

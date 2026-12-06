@@ -31,6 +31,13 @@ class Parametre extends Model
         'telegram_branchement',
         'whatsapp_numero',
         'newsletter_jeton',
+        'newsletter_expediteur',
+        'newsletter_boite_id',
+        'newsletter_logo',
+        'newsletter_photo',
+        'newsletter_signature',
+        'newsletter_adresse',
+        'newsletter_limite_jour',
     ];
 
     /** Valeurs par défaut au niveau du modèle (reflétées dès la création). */

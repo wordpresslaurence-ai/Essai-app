@@ -15,6 +15,64 @@
         <span class="lb-pill">{{ $desinscrits }} désinscrit(s)</span>
     </div>
 
+    <div class="flex flex-wrap gap-2 mt-4">
+        <a href="{{ route('newsletters.index') }}" wire:navigate class="lb-btn lb-btn-primary">✉️ Écrire une newsletter →</a>
+    </div>
+
+    {{-- Identité commune à toutes les newsletters --}}
+    <div class="lb-card mt-4" style="padding:18px;max-width:760px">
+        <div class="lb-label">Identité de la newsletter</div>
+        <div class="grid gap-4 mt-2" style="grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))">
+            <div>
+                <label for="expediteur" class="lb-label" style="font-weight:500;color:var(--text-muted)">Nom de l'expéditeur</label>
+                <input id="expediteur" type="text" wire:model="expediteur" class="lb-field" style="margin-top:4px">
+                @error('expediteur') <div class="lb-error">{{ $message }}</div> @enderror
+            </div>
+            <div>
+                <label for="boiteId" class="lb-label" style="font-weight:500;color:var(--text-muted)">Boîte d'envoi</label>
+                <select id="boiteId" wire:model="boiteId" class="lb-field" style="margin-top:4px">
+                    <option value="">— Choisir —</option>
+                    @foreach ($boites as $b)
+                        <option value="{{ $b->id }}">{{ $b->email }}</option>
+                    @endforeach
+                </select>
+                @error('boiteId') <div class="lb-error">{{ $message }}</div> @enderror
+            </div>
+            <div>
+                <label for="logo" class="lb-label" style="font-weight:500;color:var(--text-muted)">Logo (en haut)</label>
+                @if ($logo)
+                    <img src="{{ $logo->temporaryUrl() }}" alt="" style="height:56px;margin-top:4px">
+                @elseif ($p->newsletter_logo)
+                    <img src="{{ route('newsletter.image', basename($p->newsletter_logo)) }}" alt="Logo actuel" style="height:56px;margin-top:4px">
+                @endif
+                <input id="logo" type="file" wire:model="logo" accept="image/png,image/jpeg" class="lb-field" style="margin-top:4px">
+                @error('logo') <div class="lb-error">{{ $message }}</div> @enderror
+            </div>
+            <div>
+                <label for="photo" class="lb-label" style="font-weight:500;color:var(--text-muted)">Ta photo (signature)</label>
+                @if ($photo)
+                    <img src="{{ $photo->temporaryUrl() }}" alt="" style="height:56px;width:56px;object-fit:cover;border-radius:50%;margin-top:4px">
+                @elseif ($p->newsletter_photo)
+                    <img src="{{ route('newsletter.image', basename($p->newsletter_photo)) }}" alt="Photo actuelle" style="height:56px;width:56px;object-fit:cover;border-radius:50%;margin-top:4px">
+                @endif
+                <input id="photo" type="file" wire:model="photo" accept="image/png,image/jpeg" class="lb-field" style="margin-top:4px">
+                @error('photo') <div class="lb-error">{{ $message }}</div> @enderror
+            </div>
+            <div>
+                <label for="signature" class="lb-label" style="font-weight:500;color:var(--text-muted)">Signature</label>
+                <textarea id="signature" wire:model="signature" rows="3" class="lb-field" style="margin-top:4px"></textarea>
+            </div>
+            <div>
+                <label for="adresse" class="lb-label" style="font-weight:500;color:var(--text-muted)">Adresse (bas du mail, facultatif)</label>
+                <input id="adresse" type="text" wire:model="adresse" class="lb-field" style="margin-top:4px" placeholder="Home Harmony · Braine-l'Alleud, Belgique">
+                <label for="limiteJour" class="lb-label" style="font-weight:500;color:var(--text-muted);margin-top:10px">Envois de newsletter par jour (au plus)</label>
+                <input id="limiteJour" type="number" min="1" max="1000" wire:model="limiteJour" class="lb-field" style="margin-top:4px;max-width:8rem">
+                <p class="lb-muted" style="font-size:11.5px;margin-top:4px">Ta boîte gratuite Hostinger envoie 100 mails par 24 h, tout compris : 70 laisse de la place à tes mails de tous les jours.</p>
+            </div>
+        </div>
+        <button type="button" wire:click="enregistrerIdentite" class="lb-btn lb-btn-primary" style="margin-top:12px" wire:loading.attr="disabled" wire:target="enregistrerIdentite,logo,photo">Enregistrer</button>
+    </div>
+
     <div class="lb-card mt-4" style="padding:18px;max-width:760px">
         <div class="lb-label">Les inscriptions arrivent dans le CRM par trois chemins</div>
         <ul class="lb-muted" style="font-size:13px;margin:6px 0 0 18px;list-style:disc;display:flex;flex-direction:column;gap:4px">

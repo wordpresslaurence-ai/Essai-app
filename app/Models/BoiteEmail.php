@@ -106,6 +106,16 @@ class BoiteEmail extends Model
         return self::presets()[$this->fournisseur]['host'] ?? '';
     }
 
+    /** Serveur d'envoi (SMTP) : celui du fournisseur, sinon le serveur IMAP où « imap » devient « smtp ». */
+    public function hoteSmtp(): string
+    {
+        return match ($this->fournisseur) {
+            self::FOURNISSEUR_GMAIL => 'smtp.gmail.com',
+            self::FOURNISSEUR_HOSTINGER => 'smtp.hostinger.com',
+            default => (string) preg_replace('/^imap\./i', 'smtp.', $this->hoteImap()),
+        };
+    }
+
     /** Port IMAP effectif. */
     public function portImap(): int
     {
