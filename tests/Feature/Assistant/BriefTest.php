@@ -182,6 +182,16 @@ it('le digest « depuis hier » compte mails récents, prospects à créer et ac
     expect($digest['activites'])->toBeGreaterThanOrEqual(1);
 });
 
+it('sépare les mails à relancer des opportunités qui stagnent dans les chiffres du haut', function () {
+    $thomas = App\Models\Contact::factory()->create(['nom' => 'Lambert', 'prenom' => 'Thomas']);
+    emailBrief($thomas, Email::DIRECTION_SORTANT, Carbon::now()->subDays(10)->toDateString());
+
+    Livewire::test(Brief::class)
+        ->assertSee('mail(s) à relancer')
+        ->assertSee('opportunité(s) qui stagnent')
+        ->assertViewHas('digest', fn ($d) => $d['relances'] === 1 && array_key_exists('stagnantes', $d));
+});
+
 it('transmet à l’assistant un contexte enrichi (tâches en retard, sessions…)', function () {
     $capture = new stdClass;
     $capture->contexte = null;

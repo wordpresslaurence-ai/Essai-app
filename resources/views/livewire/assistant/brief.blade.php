@@ -26,10 +26,14 @@
                 <div class="serif" style="font-size:26px;font-weight:600;color:{{ $digest['reponses'] ? 'var(--terra)' : 'var(--ink)' }};line-height:1">{{ $digest['reponses'] }}</div>
                 <div class="lb-muted" style="font-size:12px;margin-top:3px">à répondre</div>
             </div>
-            <div>
+            <a href="#a-relancer" style="text-decoration:none">
                 <div class="serif" style="font-size:26px;font-weight:600;color:var(--ink);line-height:1">{{ $digest['relances'] }}</div>
-                <div class="lb-muted" style="font-size:12px;margin-top:3px">à relancer</div>
-            </div>
+                <div class="lb-muted" style="font-size:12px;margin-top:3px">mail(s) à relancer</div>
+            </a>
+            <a href="#stagnantes" style="text-decoration:none">
+                <div class="serif" style="font-size:26px;font-weight:600;color:var(--ink);line-height:1">{{ $digest['stagnantes'] }}</div>
+                <div class="lb-muted" style="font-size:12px;margin-top:3px">opportunité(s) qui stagnent</div>
+            </a>
             <a href="{{ route('activites.index') }}" wire:navigate style="text-decoration:none">
                 <div class="serif" style="font-size:26px;font-weight:600;color:var(--ink);line-height:1">{{ $digest['activites'] }}</div>
                 <div class="lb-muted" style="font-size:12px;margin-top:3px">activité(s) du jour</div>
@@ -263,7 +267,7 @@
     </div>
 
     {{-- À relancer --}}
-    <div class="flex flex-wrap items-center justify-between gap-2 mt-6">
+    <div id="a-relancer" class="flex flex-wrap items-center justify-between gap-2 mt-6" style="scroll-margin-top:16px">
         <h3 class="lb-h3" style="font-size:19px">À relancer</h3>
         <div class="flex items-center gap-2">
             <label class="lb-muted" style="font-size:12px" title="Échéance des tâches « Relancer » créées ici">Échéance
@@ -413,7 +417,7 @@
     </div>
 
     {{-- Opportunités qui stagnent (règle : étape inchangée depuis 21 j) --}}
-    <div class="flex flex-wrap items-center justify-between gap-2 mt-6">
+    <div id="stagnantes" class="flex flex-wrap items-center justify-between gap-2 mt-6" style="scroll-margin-top:16px">
         <h3 class="lb-h3" style="font-size:19px">Opportunités qui stagnent</h3>
         <span class="lb-tag" style="background:var(--gold-tint);color:var(--accent)">{{ $stagnantes->count() }}</span>
     </div>

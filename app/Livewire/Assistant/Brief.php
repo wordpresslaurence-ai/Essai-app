@@ -478,7 +478,9 @@ class Brief extends Component
                 ->where('date_email', '>=', now()->subDay()->startOfDay())
                 ->count(),
             'reponses' => $calc->reponsesDues()->count(),
-            'relances' => $calc->aRelancer()->count() + $stagnantes,
+            // Mails à relancer et opportunités qui stagnent : deux chiffres séparés.
+            'relances' => $calc->aRelancer()->count(),
+            'stagnantes' => $stagnantes,
             'prospects' => Activite::whereNull('terminee_at')
                 ->where('titre', 'like', 'Créer le prospect : %')
                 ->count(),
