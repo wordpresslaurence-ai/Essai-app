@@ -34,12 +34,13 @@ class RenduNewsletter
         'quart' => ['libelle' => '1/4', 'largeur' => 134],
     ];
 
-    /** Polices de la marque (Google Fonts), avec des polices de secours installées partout. */
-    private const POLICE_TITRE = "'Newsreader', Georgia, 'Times New Roman', serif";
+    /**
+     * Polices installées partout (pas de Google Fonts : la messagerie de l'abonné
+     * n'a ainsi rien à télécharger chez un tiers, qui verrait son adresse IP).
+     */
+    private const POLICE_TITRE = "Georgia, 'Times New Roman', serif";
 
-    private const POLICE_TEXTE = "'Manrope', 'Helvetica Neue', Helvetica, Arial, sans-serif";
-
-    private const POLICES_WEB = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap';
+    private const POLICE_TEXTE = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 
     public function html(Newsletter $n, ?Contact $contact = null, ?string $lienDesinscription = null): string
     {
@@ -73,8 +74,6 @@ class RenduNewsletter
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>'.$e($n->objet).'</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="'.self::POLICES_WEB.'" rel="stylesheet" type="text/css">
 <!--[if mso]>
 <style type="text/css">
 td, p, a, div, span { font-family: Arial, Helvetica, sans-serif !important; }
