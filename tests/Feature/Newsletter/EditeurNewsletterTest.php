@@ -178,3 +178,23 @@ it('explique pourquoi le test ne part pas, et complète un lien sans https://', 
     $page->set('apercu', 'Court')->call('envoyerTest')->assertSee('Test envoyé à moi@exemple.be');
     expect($envoi->envois)->toHaveCount(1);
 });
+
+it('affiche une image en pleine largeur, à la moitié, au tiers ou au quart', function () {
+    $rendu = app(RenduNewsletter::class);
+    $image = fn (?string $taille) => new Newsletter(['objet' => 'X', 'blocs' => [array_filter(['type' => 'image', 'image' => 'newsletter/abcdefghijklmnopqrstuvwx.png', 'taille' => $taille])]]);
+
+    expect($rendu->html($image(null)))->toContain('width="536"');
+    expect($rendu->html($image('moitie')))->toContain('width="268"')->toContain('width:268px;max-width:100%');
+    expect($rendu->html($image('tiers')))->toContain('width="179"');
+    expect($rendu->html($image('quart')))->toContain('width="134"');
+
+    $this->actingAs(User::factory()->create());
+    $n = Newsletter::create(['objet' => 'X', 'blocs' => []]);
+    Livewire::test(Editeur::class, ['newsletter' => $n])
+        ->call('ajouterBloc', 'image')
+        ->assertSet('blocs.0.taille', 'pleine')
+        ->assertSee('1/3')
+        ->set('blocs.0.taille', 'tiers')
+        ->call('enregistrer');
+    expect($n->fresh()->blocs[0]['taille'])->toBe('tiers');
+});

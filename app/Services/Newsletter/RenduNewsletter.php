@@ -26,6 +26,14 @@ class RenduNewsletter
 
     public const DOUX = '#77758A';
 
+    /** Largeurs d'image possibles (fraction de la largeur du texte, 536 px). */
+    public const TAILLES_IMAGE = [
+        'pleine' => ['libelle' => 'Pleine largeur', 'largeur' => 536],
+        'moitie' => ['libelle' => '1/2', 'largeur' => 268],
+        'tiers' => ['libelle' => '1/3', 'largeur' => 179],
+        'quart' => ['libelle' => '1/4', 'largeur' => 134],
+    ];
+
     private const POLICE_TITRE = "Georgia, 'Times New Roman', serif";
 
     private const POLICE_TEXTE = "'Helvetica Neue', Helvetica, Arial, sans-serif";
@@ -121,8 +129,8 @@ class RenduNewsletter
             'titre' => '<tr><td style="padding:22px 32px 4px"><h2 style="margin:0;font-family:'.self::POLICE_TITRE.';font-weight:normal;font-size:24px;line-height:1.3;color:'.self::ENCRE.'">'.$e($this->prenom((string) ($b['texte'] ?? ''), $prenom)).'</h2></td></tr>',
             'texte' => '<tr><td style="padding:10px 32px;font-family:'.self::POLICE_TEXTE.';font-size:16px;line-height:1.65;color:'.self::ENCRE.'">'.$this->paragraphes($this->prenom((string) ($b['texte'] ?? ''), $prenom)).'</td></tr>',
             'image' => filled($b['image'] ?? null)
-                ? '<tr><td style="padding:14px 32px">'.($this->avecLien(
-                    '<img src="'.$e(route('newsletter.image', basename((string) $b['image']))).'" width="536" alt="'.$e($b['alt'] ?? '').'" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:12px">',
+                ? '<tr><td align="center" style="padding:14px 32px">'.($this->avecLien(
+                    '<img src="'.$e(route('newsletter.image', basename((string) $b['image']))).'" width="'.$this->largeurImage($b).'" alt="'.$e($b['alt'] ?? '').'" style="display:block;margin:0 auto;width:'.$this->largeurImage($b).'px;max-width:100%;height:auto;border:0;border-radius:12px">',
                     $b['url'] ?? null,
                 )).'</td></tr>'
                 : '',
@@ -133,6 +141,12 @@ class RenduNewsletter
                 : '',
             default => '<tr><td align="center" style="padding:14px 32px">'.$this->trait().'</td></tr>',
         };
+    }
+
+    /** @param  array<string, string>  $b */
+    private function largeurImage(array $b): int
+    {
+        return self::TAILLES_IMAGE[$b['taille'] ?? 'pleine']['largeur'] ?? 536;
     }
 
     /** Petit séparateur aux couleurs du logo : menthe, or, lavande. */

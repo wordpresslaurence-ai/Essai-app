@@ -66,7 +66,7 @@ class Editeur extends Component
     public function ajouterBloc(string $type): void
     {
         if (isset(Newsletter::TYPES_BLOCS[$type])) {
-            $this->blocs[] = ['type' => $type, 'texte' => '', 'url' => '', 'image' => '', 'alt' => ''];
+            $this->blocs[] = ['type' => $type, 'texte' => '', 'url' => '', 'image' => '', 'alt' => '', 'taille' => 'pleine'];
         }
     }
 

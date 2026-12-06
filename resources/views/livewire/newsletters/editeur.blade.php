@@ -56,6 +56,13 @@
                             <input type="file" wire:model="televersements.{{ $i }}" accept="image/png,image/jpeg,image/gif" class="lb-field" style="margin-top:8px">
                             <div wire:loading wire:target="televersements.{{ $i }}" class="lb-muted" style="font-size:12px">Envoi de l'image…</div>
                             @error('televersements.'.$i) <div class="lb-error">{{ $message }}</div> @enderror
+                            <div class="flex flex-wrap items-center gap-2" style="margin-top:8px">
+                                <span class="lb-muted" style="font-size:12.5px">Largeur :</span>
+                                @foreach (\App\Services\Newsletter\RenduNewsletter::TAILLES_IMAGE as $cleTaille => $taille)
+                                    <button type="button" wire:click="$set('blocs.{{ $i }}.taille', '{{ $cleTaille }}')"
+                                            class="lb-btn {{ ($bloc['taille'] ?? 'pleine') === $cleTaille ? 'lb-btn-primary' : 'lb-btn-ghost' }}" style="padding:5px 11px;font-size:12px">{{ $taille['libelle'] }}</button>
+                                @endforeach
+                            </div>
                             <input type="text" wire:model.live.debounce.600ms="blocs.{{ $i }}.alt" class="lb-field" style="margin-top:6px" placeholder="Description de l'image (lue si l'image ne s'affiche pas)">
                             <input type="text" wire:model.live.debounce.600ms="blocs.{{ $i }}.url" class="lb-field" style="margin-top:6px" placeholder="Lien au clic sur l'image (facultatif)">
                             @error('blocs.'.$i.'.url') <div class="lb-error">{{ $message }}</div> @enderror
