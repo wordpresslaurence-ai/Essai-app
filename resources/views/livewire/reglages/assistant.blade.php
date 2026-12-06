@@ -54,6 +54,17 @@
         </div>
     </div>
 
+    {{-- Newsletter --}}
+    <div class="lb-card mt-5" style="padding:18px;max-width:720px">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <div class="lb-label" style="margin-bottom:2px">Newsletter</div>
+                <p class="lb-muted" style="font-size:12.5px;margin:0">Les abonnés, et les inscriptions envoyées par le formulaire de ton site.</p>
+            </div>
+            <a href="{{ route('reglages.newsletter') }}" class="lb-btn lb-btn-ghost" wire:navigate>Configurer →</a>
+        </div>
+    </div>
+
     {{-- Réservations du site (brique 013) --}}
     <div class="lb-card mt-5" style="padding:18px;max-width:720px">
         <div class="flex flex-wrap items-center justify-between gap-3">

@@ -792,6 +792,24 @@ class FicheDetail extends Component
         $this->waNote = '✓ Suivi WhatsApp enregistré.';
     }
 
+    /** Newsletter : source de l'accord saisie à la main (« m'a demandé au salon »…). */
+    public string $newsletterSource = '';
+
+    /** Inscrire à la newsletter, avec l'accord de la personne. */
+    public function inscrireNewsletter(): void
+    {
+        $this->validate(['newsletterSource' => ['required', 'string', 'max:200']], [
+            'newsletterSource.required' => 'Note comment la personne a donné son accord (ex. « demandé au salon », « participante »).',
+        ]);
+        $this->contact->inscrireNewsletter(trim($this->newsletterSource));
+        $this->reset('newsletterSource');
+    }
+
+    public function desinscrireNewsletter(): void
+    {
+        $this->contact->desinscrireNewsletter('désinscrite depuis le CRM');
+    }
+
     /** « Ne plus m'écrire sur WhatsApp » : les boutons WhatsApp disparaissent de la fiche et des relances. */
     public function arreterWhatsapp(): void
     {

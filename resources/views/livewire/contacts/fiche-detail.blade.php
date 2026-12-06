@@ -711,6 +711,33 @@
         {{-- ===================== Colonne latérale ===================== --}}
         <div style="display:flex;flex-direction:column;gap:16px">
 
+            {{-- Newsletter --}}
+            <div class="lb-card" style="padding:16px 18px">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="lb-h3" style="font-size:16px">Newsletter</h3>
+                    @if ($contact->abonneNewsletter())
+                        <span class="lb-tag" style="background:var(--mint-tint);color:var(--mint-deep)">Abonné(e)</span>
+                    @elseif ($contact->newsletter_desinscrit_le)
+                        <span class="lb-tag" style="background:var(--terra-tint);color:var(--terra)">Désinscrit(e)</span>
+                    @else
+                        <span class="lb-tag" style="background:var(--surface);color:var(--text-muted)">Pas abonné(e)</span>
+                    @endif
+                </div>
+                @if ($contact->abonneNewsletter())
+                    <p class="lb-muted" style="font-size:12.5px;margin-top:6px">Depuis le {{ $contact->newsletter_inscrit_le->format('d/m/Y') }} · {{ $contact->newsletter_source }}</p>
+                    <button type="button" wire:click="desinscrireNewsletter" wire:confirm="Désinscrire ce contact de la newsletter ?" class="lb-accent" style="font-size:12px;background:none;border:0;cursor:pointer;padding:0;margin-top:4px">Désinscrire de la newsletter</button>
+                @else
+                    @if ($contact->newsletter_desinscrit_le)
+                        <p class="lb-muted" style="font-size:12.5px;margin-top:6px">Désinscrit(e) le {{ $contact->newsletter_desinscrit_le->format('d/m/Y') }} : ne la réinscris qu'à sa demande.</p>
+                    @endif
+                    <div class="flex flex-wrap items-center gap-2" style="margin-top:8px">
+                        <input type="text" wire:model="newsletterSource" class="lb-field" style="flex:1;min-width:9rem;padding:6px 10px;font-size:12.5px" placeholder="Son accord : demandé au salon…">
+                        <button type="button" wire:click="inscrireNewsletter" class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px">Inscrire</button>
+                    </div>
+                    @error('newsletterSource') <div class="lb-error">{{ $message }}</div> @enderror
+                @endif
+            </div>
+
             {{-- Carte profil --}}
             <div class="lb-card" style="padding:22px;text-align:center">
                 <span class="lb-av lb-av-{{ $contact->couleurAvatar() }} {{ $contact->estEntreprise() ? 'sq' : '' }}" style="width:76px;height:76px;font-size:26px;margin:0 auto">{{ $contact->initiales() }}</span>

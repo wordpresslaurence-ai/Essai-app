@@ -43,6 +43,15 @@ Route::get('desinscription/{jeton}', [\App\Http\Controllers\DesinscriptionContro
 Route::post('desinscription/{jeton}', [\App\Http\Controllers\DesinscriptionController::class, 'confirmer'])
     ->middleware('throttle:10,1')->name('desinscription.confirmer');
 
+// Newsletter : inscription en un clic depuis le lien d'un mail (page publique),
+// et inscriptions envoyées par le formulaire du site (Kadence, adresse secrète).
+Route::get('newsletter/inscription/{jeton}', [\App\Http\Controllers\NewsletterController::class, 'afficher'])
+    ->middleware('throttle:30,1')->name('newsletter.inscription');
+Route::post('newsletter/inscription/{jeton}', [\App\Http\Controllers\NewsletterController::class, 'confirmer'])
+    ->middleware('throttle:10,1')->name('newsletter.inscription.confirmer');
+Route::post('webhooks/newsletter/{jeton}', \App\Http\Controllers\WebhookNewsletterController::class)
+    ->middleware('throttle:30,1')->name('webhooks.newsletter');
+
 Route::middleware(['auth'])->group(function () {
     Route::get('contacts', Liste::class)->name('contacts.index');
     Route::get('contacts/creer', Formulaire::class)->name('contacts.creer');
@@ -87,6 +96,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Réglages : modèles de messages (module 012)
     Route::get('reglages/telegram', \App\Livewire\Reglages\Telegram::class)->name('reglages.telegram');
+    Route::get('reglages/newsletter', \App\Livewire\Reglages\Newsletter::class)->name('reglages.newsletter');
     Route::get('reglages/modeles', \App\Livewire\Reglages\ModelesMessage::class)->name('reglages.modeles');
 
     // Sauvegarde : téléchargement des données métier (sans secrets)

@@ -168,6 +168,8 @@ class Contact extends Model
             'email_invalide_le' => 'datetime',
             'email_invalide_vue_le' => 'datetime',
             'stop_detecte_le' => 'datetime',
+            'newsletter_inscrit_le' => 'datetime',
+            'newsletter_desinscrit_le' => 'datetime',
         ];
     }
 
@@ -569,10 +571,77 @@ class Contact extends Model
         return route('desinscription', $this->desinscription_jeton);
     }
 
-    /** Pied ajouté au bas des mails de prospection et de relance. */
+    /**
+     * Pied ajouté au bas des mails de prospection et de relance : l'invitation à
+     * la newsletter (si la personne n'y est pas abonnée), puis la désinscription.
+     */
     public function piedDesinscription(): string
     {
-        return "\n\n—\nVous ne souhaitez plus recevoir mes messages ? [Se désinscrire](".$this->lienDesinscription().')';
+        $newsletter = $this->abonneNewsletter() || $this->newsletter_desinscrit_le !== null ? ''
+            : "\nEnvie de recevoir les nouveautés et des tips ? [S'inscrire à la newsletter](".$this->lienInscriptionNewsletter().')';
+
+        return "\n\n—".$newsletter."\nVous ne souhaitez plus recevoir mes messages ? [Se désinscrire](".$this->lienDesinscription().')';
+    }
+
+    // --- Newsletter -----------------------------------------------------------
+
+    public function abonneNewsletter(): bool
+    {
+        return $this->newsletter_inscrit_le !== null && $this->newsletter_desinscrit_le === null;
+    }
+
+    public function scopeAbonnesNewsletter(Builder $query): void
+    {
+        $query->whereNotNull('newsletter_inscrit_le')->whereNull('newsletter_desinscrit_le');
+    }
+
+    /** Lien personnel « S'inscrire à la newsletter » (page publique, confirmation en un clic). */
+    public function lienInscriptionNewsletter(): string
+    {
+        $this->lienDesinscription(); // crée le jeton personnel s'il n'existe pas
+
+        return route('newsletter.inscription', $this->desinscription_jeton);
+    }
+
+    /** Abonne à la newsletter (une désinscription antérieure est levée : c'est une nouvelle demande). */
+    public function inscrireNewsletter(string $source): bool
+    {
+        if ($this->abonneNewsletter()) {
+            return false;
+        }
+
+        $this->forceFill([
+            'newsletter_inscrit_le' => now(),
+            'newsletter_source' => mb_substr($source, 0, 255),
+            'newsletter_desinscrit_le' => null,
+        ])->save();
+
+        Activite::create([
+            'titre' => 'Inscription à la newsletter',
+            'type' => Activite::TYPE_NOTE,
+            'contact_id' => $this->id,
+            'terminee_at' => now(),
+            'notes' => 'Source : '.$source.'.',
+        ]);
+
+        return true;
+    }
+
+    public function desinscrireNewsletter(string $source = 'désinscription'): void
+    {
+        if (! $this->abonneNewsletter()) {
+            return;
+        }
+
+        $this->forceFill(['newsletter_desinscrit_le' => now()])->save();
+
+        Activite::create([
+            'titre' => 'Désinscription de la newsletter',
+            'type' => Activite::TYPE_NOTE,
+            'contact_id' => $this->id,
+            'terminee_at' => now(),
+            'notes' => 'Source : '.$source.'. « Ne plus contacter » n’est pas coché pour autant.',
+        ]);
     }
 
     /** Ajoute le pied de désinscription à un mail, s'il n'y est pas déjà. */

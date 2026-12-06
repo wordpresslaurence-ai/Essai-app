@@ -52,6 +52,10 @@ class Liste extends Component
     #[Url]
     public string $mails = '';
 
+    /** Newsletter : '' (tous), 'abonnes', 'non' (pas abonnés), 'desinscrits'. */
+    #[Url]
+    public string $newsletter = '';
+
     /** Tranches de date du dernier mail envoyé => [écrit depuis N jours, rien depuis N jours]. */
     public const TRANCHES_MAILS = [
         'moins30' => [30, null],
@@ -77,7 +81,7 @@ class Liste extends Component
     public string $sens = 'asc';
 
     /** Filtres retenus d'une visite à l'autre (retour depuis une fiche, menu « Contacts »). */
-    public const FILTRES = ['recherche', 'type', 'etiquette', 'statut', 'temperature', 'origine', 'pole', 'categorie', 'mails', 'doublons', 'inclureMasques', 'tri', 'sens'];
+    public const FILTRES = ['recherche', 'type', 'etiquette', 'statut', 'temperature', 'origine', 'pole', 'categorie', 'mails', 'newsletter', 'doublons', 'inclureMasques', 'tri', 'sens'];
 
     private const CLE_SESSION = 'contacts.filtres';
 
@@ -110,7 +114,7 @@ class Liste extends Component
     {
         $defauts = [
             'recherche' => '', 'type' => '', 'etiquette' => '', 'statut' => 'actifs', 'temperature' => '',
-            'origine' => '', 'pole' => '', 'categorie' => '', 'mails' => '', 'doublons' => false, 'inclureMasques' => false,
+            'origine' => '', 'pole' => '', 'categorie' => '', 'mails' => '', 'newsletter' => '', 'doublons' => false, 'inclureMasques' => false,
         ];
 
         foreach ($defauts as $filtre => $defaut) {
@@ -178,7 +182,7 @@ class Liste extends Component
 
     public function reinitialiserFiltres(): void
     {
-        $this->reset(['recherche', 'type', 'etiquette', 'statut', 'temperature', 'origine', 'pole', 'categorie', 'mails', 'doublons', 'inclureMasques']);
+        $this->reset(['recherche', 'type', 'etiquette', 'statut', 'temperature', 'origine', 'pole', 'categorie', 'mails', 'newsletter', 'doublons', 'inclureMasques']);
         $this->resetPage();
         session()->forget(self::CLE_SESSION);
     }
@@ -225,6 +229,9 @@ class Liste extends Component
                     $rien ? now()->subDays($rien)->startOfDay() : null,
                 );
             })
+            ->when($this->newsletter === 'abonnes', fn ($q) => $q->abonnesNewsletter())
+            ->when($this->newsletter === 'non', fn ($q) => $q->where(fn ($s) => $s->whereNull('newsletter_inscrit_le')->orWhereNotNull('newsletter_desinscrit_le')))
+            ->when($this->newsletter === 'desinscrits', fn ($q) => $q->whereNotNull('newsletter_desinscrit_le'))
             ->when($this->doublons, fn ($q) => $q->whereRaw(self::ADRESSES_EN_DOUBLE))
             ->when($this->categorie === 'aucune', fn ($q) => $q->whereNull('categorie_id'))
             ->when(

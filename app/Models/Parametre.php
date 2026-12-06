@@ -30,6 +30,7 @@ class Parametre extends Model
         'telegram_robot',
         'telegram_branchement',
         'whatsapp_numero',
+        'newsletter_jeton',
     ];
 
     /** Valeurs par défaut au niveau du modèle (reflétées dès la création). */

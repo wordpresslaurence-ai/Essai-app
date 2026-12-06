@@ -116,6 +116,13 @@
             <option value="plus90">Écrit il y a plus de 90 jours</option>
         </select>
 
+        <select wire:model.live="newsletter" class="lb-select" aria-label="Newsletter">
+            <option value="">Tous (newsletter)</option>
+            <option value="abonnes">Abonnés à la newsletter</option>
+            <option value="non">Pas abonnés</option>
+            <option value="desinscrits">Désinscrits de la newsletter</option>
+        </select>
+
         <select wire:model.live="tri" class="lb-select" aria-label="Trier par">
             <option value="nom">Trier : nom</option>
             <option value="updated_at">Trier : récent</option>
