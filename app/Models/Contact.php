@@ -474,6 +474,55 @@ class Contact extends Model
         return $nom;
     }
 
+    /**
+     * Clé de comparaison des noms pour repérer les doublons : prénom + nom, sans
+     * accents ni majuscules, et sans le prénom répété dans le nom.
+     */
+    public static function cleNom(?string $prenom, ?string $nom): string
+    {
+        $nom = (string) self::nomSansPrenom($prenom, $nom);
+        $cle = trim((string) $prenom).'|'.$nom;
+
+        return trim((string) preg_replace('/\s+/u', ' ', mb_strtolower(\Illuminate\Support\Str::ascii($cle))));
+    }
+
+    /**
+     * Pourquoi la fiche n'apparaît pas dans le carnet par défaut : « archivé »,
+     * ou le nom de sa catégorie / étiquette masquée (ex. « dormant »). Null sinon.
+     */
+    public function etatMasque(): ?string
+    {
+        if ($this->archived_at !== null) {
+            return 'archivé';
+        }
+        if ($this->categorie?->masquer_par_defaut) {
+            return mb_strtolower($this->categorie->nom);
+        }
+        $etiquette = $this->etiquettes->firstWhere('masquer_par_defaut', true);
+
+        return $etiquette ? mb_strtolower($etiquette->nom) : null;
+    }
+
+    /**
+     * Index de tout le carnet (dormants et archivés compris) par clé de nom.
+     *
+     * @return array<string, Contact>
+     */
+    public static function indexParNom(): array
+    {
+        $index = [];
+        self::query()->with(['categorie', 'etiquettes'])
+            ->get(['id', 'prenom', 'nom', 'type', 'email', 'archived_at', 'categorie_id'])
+            ->each(function (Contact $c) use (&$index) {
+                $cle = self::cleNom($c->prenom, $c->nom);
+                if ($cle !== '|' && ! isset($index[$cle])) {
+                    $index[$cle] = $c;
+                }
+            });
+
+        return $index;
+    }
+
     // --- Adresse e-mail invalide ---------------------------------------------
 
     /**

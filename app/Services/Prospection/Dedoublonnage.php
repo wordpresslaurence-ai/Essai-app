@@ -52,6 +52,7 @@ class Dedoublonnage
         [$autresParEmail, $autresParUrl] = $this->indexerAutresCampagnes($rechercheId, $emails);
 
         $resultat = [];
+        $parNom = null; // index du carnet par nom, chargé au premier besoin
         foreach ($candidats as $c) {
             $email = filled($c->email) ? mb_strtolower(trim((string) $c->email)) : null;
             $url = self::normaliserUrl($c->url_profil);
@@ -61,10 +62,12 @@ class Dedoublonnage
                 : (($url !== '' && isset($contactsParUrl[$url])) ? $contactsParUrl[$url] : null);
 
             if ($contact) {
+                $contact->loadMissing(['categorie', 'etiquettes']);
                 $resultat[$c->id] = [
                     'type' => 'crm',
                     'contact_id' => $contact->id,
                     'contact_nom' => $contact->nomComplet(),
+                    'etat' => $contact->etatMasque(),
                 ];
 
                 continue;
@@ -88,6 +91,15 @@ class Dedoublonnage
                 if (filled($nomMeme)) {
                     $entree['adresse_partagee'] = $nomMeme;
                 }
+            }
+
+            // Même nom qu'une fiche du carnet (dormante ou archivée comprises) : alerte douce.
+            $parNom ??= Contact::indexParNom();
+            $homonyme = $parNom[Contact::cleNom($c->champ('prenom'), $c->nom)] ?? null;
+            if ($homonyme) {
+                $entree['nom_partage'] = $homonyme->nomComplet();
+                $entree['nom_partage_id'] = $homonyme->id;
+                $entree['nom_partage_etat'] = $homonyme->etatMasque();
             }
 
             // Déjà repéré dans une autre recherche (même e-mail ou même URL).

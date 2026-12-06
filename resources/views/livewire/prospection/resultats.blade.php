@@ -104,7 +104,7 @@
                     {{-- Badges sur leur propre ligne (se replient, toujours visibles) --}}
                     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px">
                         @if ($d['type'] === 'crm')
-                            <a href="{{ route('contacts.fiche', $d['contact_id']) }}" wire:navigate class="lb-tag" style="background:var(--gold-tint);color:var(--accent);font-size:10.5px" title="Déjà dans le carnet : {{ $d['contact_nom'] ?? '' }}">Déjà dans le CRM</a>
+                            <a href="{{ route('contacts.fiche', $d['contact_id']) }}" wire:navigate class="lb-tag" style="background:var(--gold-tint);color:var(--accent);font-size:10.5px" title="Déjà dans le carnet : {{ $d['contact_nom'] ?? '' }}">Déjà dans le CRM{{ !empty($d['etat']) ? ' ('.$d['etat'].')' : '' }}</a>
                         @elseif ($d['type'] === 'liste')
                             <span class="lb-tag" style="background:var(--lav-tint,#efeafe);color:var(--lav);font-size:10.5px">Doublon potentiel</span>
                         @else
@@ -112,6 +112,10 @@
                         @endif
                         @if (!empty($d['deja_repere']))
                             <span class="lb-tag" style="background:var(--lav-tint,#efeafe);color:var(--lav);font-size:10.5px" title="Déjà repéré dans une autre recherche : « {{ $d['deja_repere'] }} »">↩ Déjà repéré (autre recherche)</span>
+                        @endif
+                        @if (!empty($d['nom_partage']))
+                            <a href="{{ route('contacts.fiche', $d['nom_partage_id']) }}" wire:navigate class="lb-tag" style="background:var(--gold-tint);color:var(--accent);font-size:10.5px;text-decoration:none"
+                               title="Même nom que « {{ $d['nom_partage'] }} » dans le carnet{{ !empty($d['nom_partage_etat']) ? ' (fiche '.$d['nom_partage_etat'].')' : '' }} — vérifie avant d'importer">⚑ Même nom{{ !empty($d['nom_partage_etat']) ? ' ('.$d['nom_partage_etat'].')' : '' }}</a>
                         @endif
                         @if (!empty($d['adresse_partagee']))
                             <span class="lb-tag" style="background:var(--gold-tint);color:var(--accent);font-size:10.5px" title="Même adresse que « {{ $d['adresse_partagee'] }} » — à relier éventuellement, pas forcément un doublon">⚑ Même adresse : {{ \Illuminate\Support\Str::limit($d['adresse_partagee'], 22) }}</span>

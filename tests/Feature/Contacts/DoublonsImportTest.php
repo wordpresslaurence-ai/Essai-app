@@ -102,3 +102,47 @@ it('importe seulement les nouveaux contacts quand on choisit de laisser les doub
     expect(Contact::where('nom', 'Nouvelle')->exists())->toBeTrue();
     expect(Contact::where('nom', 'Van den Heede')->sole()->prenom)->toBe('Stéphanie'); // fiche existante intacte
 });
+
+it('repère les doublons parmi les fiches dormantes et archivées, aussi par le nom', function () {
+    $pole = App\Models\Pole::create(['nom' => 'Prana']);
+    $dormant = App\Models\Categorie::create(['pole_id' => $pole->id, 'nom' => 'Dormant', 'masquer_par_defaut' => true]);
+    $endormie = Contact::factory()->create(['prenom' => 'Élise', 'nom' => 'Martin', 'email' => 'elise.ancienne@exemple.be', 'categorie_id' => $dormant->id]);
+    $etiquetee = Contact::factory()->create(['prenom' => 'Paul', 'nom' => 'Lenoir', 'email' => null]);
+    $etiquetee->etiquettes()->attach(App\Models\Etiquette::create(['nom' => 'dormant', 'masquer_par_defaut' => true]));
+    $archivee = Contact::factory()->create(['prenom' => 'Zoé', 'nom' => 'Blanc', 'email' => 'zoe@exemple.be']);
+    $archivee->forceFill(['archived_at' => now()])->save();
+
+    $csv = "prenom;nom;email\n"
+        ."Elise;Elise Martin;elise@nouvelle-adresse.be\n" // même nom (sans accent, prénom répété), autre adresse
+        ."Paul;Lenoir;paul@exemple.be\n"                  // même nom qu'une fiche à l'étiquette « dormant »
+        ."Zoé;Blanc;ZOE@exemple.be\n"                    // même adresse qu'une fiche archivée
+        ."Anne;Nouvelle;anne@exemple.be\n";
+    $page = Livewire::test(ImportCsv::class)->set('fichier', UploadedFile::fake()->createWithContent('contacts.csv', $csv));
+
+    $doublons = collect($page->instance()->doublons())->keyBy('ligne');
+    expect($doublons->keys()->all())->toBe([2, 3, 4]);
+    expect($doublons[2]['contact']->id)->toBe($endormie->id);
+    expect($doublons[2]['raison'])->toBe('même nom qu’une fiche existante (autre adresse : elise.ancienne@exemple.be) — fiche dormant, masquée du carnet par défaut');
+    expect($doublons[3]['raison'])->toContain('fiche dormant');
+    expect($doublons[4]['raison'])->toBe('adresse déjà dans le carnet — fiche archivé, masquée du carnet par défaut');
+
+    $page->call('importer', true)->assertSet('rapport.importes', 1);
+});
+
+it('signale à l’import des prospects un même nom qu’une fiche dormante', function () {
+    $pole = App\Models\Pole::create(['nom' => 'Prana']);
+    $dormant = App\Models\Categorie::create(['pole_id' => $pole->id, 'nom' => 'Dormant', 'masquer_par_defaut' => true]);
+    $fiche = Contact::factory()->create(['prenom' => 'Laure', 'nom' => 'Pepin', 'email' => 'laure@ancien.be', 'categorie_id' => $dormant->id]);
+    $deja = Contact::factory()->create(['prenom' => 'Max', 'nom' => 'Roux', 'email' => 'max@exemple.be', 'categorie_id' => $dormant->id]);
+
+    $recherche = App\Models\RechercheProspection::create(['nom' => 'Test', 'categorie_id' => $dormant->id, 'offre_copie' => '', 'sources' => ['web'], 'nombre' => 6]);
+    $homonyme = App\Models\CandidatProspection::create(['recherche_prospection_id' => $recherche->id, 'nom' => 'Pepin', 'email' => 'laure@nouveau.be', 'donnees' => ['prenom' => 'Laure', 'nom' => 'Pepin']]);
+    $memeAdresse = App\Models\CandidatProspection::create(['recherche_prospection_id' => $recherche->id, 'nom' => 'Roux', 'email' => 'MAX@exemple.be', 'donnees' => ['prenom' => 'Max']]);
+
+    $resultat = app(App\Services\Prospection\Dedoublonnage::class)->pour(collect([$homonyme, $memeAdresse]));
+
+    expect($resultat[$homonyme->id]['type'])->toBe('nouveau');
+    expect($resultat[$homonyme->id]['nom_partage_id'])->toBe($fiche->id);
+    expect($resultat[$homonyme->id]['nom_partage_etat'])->toBe('dormant');
+    expect($resultat[$memeAdresse->id])->toMatchArray(['type' => 'crm', 'contact_id' => $deja->id, 'etat' => 'dormant']);
+});

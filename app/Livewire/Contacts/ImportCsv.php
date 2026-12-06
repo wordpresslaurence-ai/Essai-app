@@ -412,6 +412,13 @@ class ImportCsv extends Component
     {
         $resultat = [];
         $emailsVus = [];
+        $parNom = null; // index du carnet par nom, chargé au premier besoin
+
+        $avecEtat = function (string $raison, Contact $existant): string {
+            $etat = $existant->etatMasque();
+
+            return $raison.($etat !== null ? ' — fiche '.$etat.', masquée du carnet par défaut' : '');
+        };
 
         foreach (array_slice($this->lireLignes(), 1) as $numero => $ligne) {
             $donnees = $this->normaliserValeurs($this->mapperLigne($ligne));
@@ -425,27 +432,35 @@ class ImportCsv extends Component
             $libelle = trim($prenom.' '.$nom);
 
             if ($email !== '') {
-                $existant = Contact::whereRaw('LOWER(email) = ?', [$email])
-                    ->orWhereHas('adressesEmail', fn ($q) => $q->whereRaw('LOWER(adresse) = ?', [$email]))
+                // Toutes les fiches, dormantes et archivées comprises.
+                $existant = Contact::with(['categorie', 'etiquettes'])
+                    ->whereRaw('LOWER(TRIM(email)) = ?', [$email])
+                    ->orWhereHas('adressesEmail', fn ($q) => $q->whereRaw('LOWER(TRIM(adresse)) = ?', [$email]))
                     ->first();
 
                 if ($existant) {
-                    $resultat[] = ['ligne' => $numero + 2, 'nom' => $libelle, 'email' => $email, 'raison' => 'adresse déjà dans le carnet', 'contact' => $existant];
-                } elseif (isset($emailsVus[$email])) {
-                    $resultat[] = ['ligne' => $numero + 2, 'nom' => $libelle, 'email' => $email, 'raison' => 'même adresse que la ligne '.$emailsVus[$email], 'contact' => null];
-                }
-                $emailsVus[$email] ??= $numero + 2;
+                    $resultat[] = ['ligne' => $numero + 2, 'nom' => $libelle, 'email' => $email, 'raison' => $avecEtat('adresse déjà dans le carnet', $existant), 'contact' => $existant];
+                    $emailsVus[$email] ??= $numero + 2;
 
-                continue;
+                    continue;
+                }
+                if (isset($emailsVus[$email])) {
+                    $resultat[] = ['ligne' => $numero + 2, 'nom' => $libelle, 'email' => $email, 'raison' => 'même adresse que la ligne '.$emailsVus[$email], 'contact' => null];
+
+                    continue;
+                }
+                $emailsVus[$email] = $numero + 2;
             }
 
+            // Même nom qu'une fiche existante (même avec une autre adresse, ou sans adresse).
             if ($nom !== '') {
-                $existant = Contact::whereRaw('LOWER(nom) = ?', [mb_strtolower($nom)])
-                    ->when($prenom !== '', fn ($q) => $q->whereRaw('LOWER(prenom) = ?', [mb_strtolower($prenom)]))
-                    ->first();
+                $parNom ??= Contact::indexParNom();
+                $existant = $parNom[Contact::cleNom($prenom, $nom)] ?? null;
 
                 if ($existant) {
-                    $resultat[] = ['ligne' => $numero + 2, 'nom' => $libelle, 'email' => null, 'raison' => 'même nom qu’une fiche existante', 'contact' => $existant];
+                    $raison = 'même nom qu’une fiche existante'
+                        .($email !== '' && filled($existant->email) ? ' (autre adresse : '.$existant->email.')' : '');
+                    $resultat[] = ['ligne' => $numero + 2, 'nom' => $libelle, 'email' => $email !== '' ? $email : null, 'raison' => $avecEtat($raison, $existant), 'contact' => $existant];
                 }
             }
         }
