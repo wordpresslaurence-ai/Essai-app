@@ -52,6 +52,17 @@ class Editeur extends Component
         $this->adresseTest = (string) ($boite?->email ?? '');
     }
 
+    /** Ajoute « https:// » à un lien saisi sans (www.homeharmony.be → https://www.homeharmony.be). */
+    public function updatedBlocs($valeur, $cle): void
+    {
+        if (str_ends_with((string) $cle, '.url') && is_string($valeur)) {
+            $url = trim($valeur);
+            if ($url !== '' && ! preg_match('#^https?://#i', $url) && preg_match('#^[\w-]+(\.[\w-]+)+(/\S*)?$#u', $url)) {
+                data_set($this->blocs, $cle, 'https://'.$url);
+            }
+        }
+    }
+
     public function ajouterBloc(string $type): void
     {
         if (isset(Newsletter::TYPES_BLOCS[$type])) {
@@ -88,12 +99,14 @@ class Editeur extends Component
     public function enregistrer(): void
     {
         $this->validate([
-            'objet' => ['required', 'string', 'max:150'],
-            'apercu' => ['nullable', 'string', 'max:150'],
+            'objet' => ['required', 'string', 'max:200'],
+            'apercu' => ['nullable', 'string', 'max:250'],
             'blocs.*.url' => ['nullable', 'url:https,http', 'max:500'],
         ], [
             'objet.required' => 'Donne un objet à la newsletter.',
-            'blocs.*.url.url' => 'Ce lien doit être une adresse complète (https://…).',
+            'objet.max' => 'L’objet est trop long (200 caractères au plus).',
+            'apercu.max' => 'La phrase d’aperçu est trop longue (250 caractères au plus).',
+            'blocs.*.url.url' => 'Un lien doit être une adresse complète qui commence par https:// (ex. https://www.homeharmony.be/…).',
         ]);
 
         $this->newsletter->update([

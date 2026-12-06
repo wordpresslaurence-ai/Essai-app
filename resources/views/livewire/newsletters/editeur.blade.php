@@ -23,10 +23,11 @@
         <div style="display:flex;flex-direction:column;gap:12px">
             <div class="lb-card" style="padding:16px">
                 <label for="objet" class="lb-label">Objet</label>
-                <input id="objet" type="text" wire:model.live.debounce.600ms="objet" class="lb-field" style="margin-top:4px" maxlength="150">
+                <input id="objet" type="text" wire:model.live.debounce.600ms="objet" class="lb-field" style="margin-top:4px" maxlength="200">
                 @error('objet') <div class="lb-error">{{ $message }}</div> @enderror
                 <label for="apercu" class="lb-label" style="margin-top:10px">Phrase d'aperçu <span class="lb-muted" style="font-weight:400">(affichée après l'objet dans la boîte de réception)</span></label>
-                <input id="apercu" type="text" wire:model.live.debounce.600ms="apercu" class="lb-field" style="margin-top:4px" maxlength="150" placeholder="Ce mois-ci : une respiration pour l'hiver, et la journée du 10 janvier">
+                <input id="apercu" type="text" wire:model.live.debounce.600ms="apercu" class="lb-field" style="margin-top:4px" maxlength="250" placeholder="Ce mois-ci : une respiration pour l'hiver, et la journée du 10 janvier">
+                @error('apercu') <div class="lb-error">{{ $message }}</div> @enderror
             </div>
 
             @foreach ($blocs as $i => $bloc)
@@ -56,11 +57,12 @@
                             <div wire:loading wire:target="televersements.{{ $i }}" class="lb-muted" style="font-size:12px">Envoi de l'image…</div>
                             @error('televersements.'.$i) <div class="lb-error">{{ $message }}</div> @enderror
                             <input type="text" wire:model.live.debounce.600ms="blocs.{{ $i }}.alt" class="lb-field" style="margin-top:6px" placeholder="Description de l'image (lue si l'image ne s'affiche pas)">
-                            <input type="url" wire:model.live.debounce.600ms="blocs.{{ $i }}.url" class="lb-field" style="margin-top:6px" placeholder="Lien au clic sur l'image (facultatif)">
+                            <input type="text" wire:model.live.debounce.600ms="blocs.{{ $i }}.url" class="lb-field" style="margin-top:6px" placeholder="Lien au clic sur l'image (facultatif)">
+                            @error('blocs.'.$i.'.url') <div class="lb-error">{{ $message }}</div> @enderror
                             @break
                         @case('bouton')
                             <input type="text" wire:model.live.debounce.600ms="blocs.{{ $i }}.texte" class="lb-field" style="margin-top:8px" placeholder="Texte du bouton (ex. Découvrir la journée)">
-                            <input type="url" wire:model.live.debounce.600ms="blocs.{{ $i }}.url" class="lb-field" style="margin-top:6px" placeholder="https://www.homeharmony.be/…">
+                            <input type="text" wire:model.live.debounce.600ms="blocs.{{ $i }}.url" class="lb-field" style="margin-top:6px" placeholder="https://www.homeharmony.be/…">
                             @error('blocs.'.$i.'.url') <div class="lb-error">{{ $message }}</div> @enderror
                             @break
                         @default
@@ -86,6 +88,9 @@
                     </button>
                 </div>
                 @error('adresseTest') <div class="lb-error">{{ $message }}</div> @enderror
+                @if ($errors->any() && ! $errors->has('adresseTest'))
+                    <div class="lb-alert lb-alert-danger" style="margin-top:8px">Le test n'est pas parti : corrige d'abord {{ $errors->count() > 1 ? 'ces points' : 'ce point' }} (en rouge dans les blocs) : {{ implode(' ', array_unique($errors->all())) }}</div>
+                @endif
                 @if ($messageTest) <div class="lb-alert lb-alert-success" style="margin-top:8px">{{ $messageTest }}</div> @endif
                 @if ($erreurTest) <div class="lb-alert lb-alert-danger" style="margin-top:8px">{{ $erreurTest }}</div> @endif
                 <p class="lb-muted" style="font-size:11.5px;margin-top:6px">Le test part de ta boîte, avec « [TEST] » devant l'objet et le prénom « Marie ». Il compte dans tes 100 envois par jour.</p>

@@ -158,3 +158,23 @@ it('désinscrit de la newsletter par le lien, et en un clic depuis la messagerie
     expect($marie->fresh()->abonneNewsletter())->toBeFalse();
     expect($marie->fresh()->ne_plus_contacter)->toBeFalse();
 });
+
+it('explique pourquoi le test ne part pas, et complète un lien sans https://', function () {
+    $this->actingAs(User::factory()->create());
+    $envoi = envoiFactice();
+    Parametre::instance()->update(['newsletter_boite_id' => BoiteEmail::factory()->create()->id]);
+    $n = Newsletter::create(['objet' => 'Décembre', 'blocs' => [['type' => 'bouton', 'texte' => 'Réserver', 'url' => '']]]);
+
+    $page = Livewire::test(Editeur::class, ['newsletter' => $n])
+        ->set('adresseTest', 'moi@exemple.be')
+        ->set('blocs.0.url', 'www.homeharmony.be/aura')
+        ->assertSet('blocs.0.url', 'https://www.homeharmony.be/aura')
+        ->set('apercu', str_repeat('a', 300))
+        ->call('envoyerTest')
+        ->assertSee('Le test n')
+        ->assertSee('La phrase d’aperçu est trop longue');
+    expect($envoi->envois)->toBe([]);
+
+    $page->set('apercu', 'Court')->call('envoyerTest')->assertSee('Test envoyé à moi@exemple.be');
+    expect($envoi->envois)->toHaveCount(1);
+});
