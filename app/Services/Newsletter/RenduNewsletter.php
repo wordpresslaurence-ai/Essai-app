@@ -34,9 +34,12 @@ class RenduNewsletter
         'quart' => ['libelle' => '1/4', 'largeur' => 134],
     ];
 
-    private const POLICE_TITRE = "Georgia, 'Times New Roman', serif";
+    /** Polices de la marque (Google Fonts), avec des polices de secours installées partout. */
+    private const POLICE_TITRE = "'Newsreader', Georgia, 'Times New Roman', serif";
 
-    private const POLICE_TEXTE = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+    private const POLICE_TEXTE = "'Manrope', 'Helvetica Neue', Helvetica, Arial, sans-serif";
+
+    private const POLICES_WEB = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap';
 
     public function html(Newsletter $n, ?Contact $contact = null, ?string $lienDesinscription = null): string
     {
@@ -51,7 +54,7 @@ class RenduNewsletter
 
         $logo = filled($p->newsletter_logo)
             ? '<img src="'.$e(route('newsletter.image', basename($p->newsletter_logo))).'" width="110" alt="Home Harmony" style="display:block;margin:0 auto;width:110px;max-width:110px;height:auto;border:0">'
-            : '<div style="font-family:'.self::POLICE_TITRE.';font-size:24px;color:'.self::ENCRE.';letter-spacing:1px">Home Harmony</div>';
+            : '<div class="titre" style="font-family:'.self::POLICE_TITRE.';font-size:24px;color:'.self::ENCRE.';letter-spacing:1px">Home Harmony</div>';
 
         $photo = filled($p->newsletter_photo)
             ? '<td width="76" valign="top" style="padding-right:16px"><img src="'.$e(route('newsletter.image', basename($p->newsletter_photo))).'" width="64" height="64" alt="Laurence" style="display:block;width:64px;height:64px;border-radius:32px;object-fit:cover;border:0"></td>'
@@ -70,6 +73,14 @@ class RenduNewsletter
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>'.$e($n->objet).'</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="'.self::POLICES_WEB.'" rel="stylesheet" type="text/css">
+<!--[if mso]>
+<style type="text/css">
+td, p, a, div, span { font-family: Arial, Helvetica, sans-serif !important; }
+h2, .titre, .titre a { font-family: Georgia, \'Times New Roman\', serif !important; }
+</style>
+<![endif]-->
 </head>
 <body style="margin:0;padding:0;background:'.self::FOND.';">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:'.self::FOND.'">'.$e($n->apercu).'&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
@@ -126,7 +137,7 @@ class RenduNewsletter
         $e = fn (?string $s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 
         return match ($b['type']) {
-            'titre' => '<tr><td style="padding:22px 32px 4px"><h2 style="margin:0;font-family:'.self::POLICE_TITRE.';font-weight:normal;font-size:24px;line-height:1.3;color:'.self::ENCRE.'">'.$e($this->prenom((string) ($b['texte'] ?? ''), $prenom)).'</h2></td></tr>',
+            'titre' => '<tr><td style="padding:22px 32px 4px"><h2 class="titre" style="margin:0;font-family:'.self::POLICE_TITRE.';font-weight:normal;font-size:24px;line-height:1.3;color:'.self::ENCRE.'">'.$e($this->prenom((string) ($b['texte'] ?? ''), $prenom)).'</h2></td></tr>',
             'texte' => '<tr><td style="padding:10px 32px;font-family:'.self::POLICE_TEXTE.';font-size:16px;line-height:1.65;color:'.self::ENCRE.'">'.$this->paragraphes($this->prenom((string) ($b['texte'] ?? ''), $prenom)).'</td></tr>',
             'image' => filled($b['image'] ?? null)
                 ? '<tr><td align="center" style="padding:14px 32px">'.($this->avecLien(

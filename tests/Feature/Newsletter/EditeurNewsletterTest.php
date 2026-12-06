@@ -198,3 +198,14 @@ it('affiche une image en pleine largeur, à la moitié, au tiers ou au quart', f
         ->call('enregistrer');
     expect($n->fresh()->blocs[0]['taille'])->toBe('tiers');
 });
+
+it('utilise Newsreader pour les titres et Manrope pour le texte, avec des polices de secours', function () {
+    $html = app(RenduNewsletter::class)->html(new Newsletter(['objet' => 'X', 'blocs' => [
+        ['type' => 'titre', 'texte' => 'Bonjour'], ['type' => 'texte', 'texte' => 'Un tip'],
+    ]]));
+
+    expect($html)->toContain('fonts.googleapis.com/css2?family=Manrope')
+        ->toContain("font-family:'Newsreader', Georgia")
+        ->toContain("font-family:'Manrope', 'Helvetica Neue'")
+        ->toContain('<!--[if mso]>');
+});
