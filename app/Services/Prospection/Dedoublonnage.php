@@ -62,12 +62,12 @@ class Dedoublonnage
                 : (($url !== '' && isset($contactsParUrl[$url])) ? $contactsParUrl[$url] : null);
 
             if ($contact) {
-                $contact->loadMissing(['categorie', 'etiquettes']);
                 $resultat[$c->id] = [
                     'type' => 'crm',
                     'contact_id' => $contact->id,
                     'contact_nom' => $contact->nomComplet(),
-                    'etat' => $contact->etatMasque(),
+                    // L'index ne charge que quelques colonnes : on relit la fiche pour son état.
+                    'etat' => Contact::with(['categorie', 'etiquettes'])->find($contact->id)?->etatMasque(),
                 ];
 
                 continue;
