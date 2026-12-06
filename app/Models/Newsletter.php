@@ -32,6 +32,9 @@ class Newsletter extends Model
 
     protected $fillable = ['objet', 'apercu', 'blocs', 'statut', 'test_envoye_le'];
 
+    /** Valeurs par défaut, connues dès la création (comme en base). */
+    protected $attributes = ['statut' => self::BROUILLON];
+
     protected function casts(): array
     {
         return ['blocs' => 'array', 'test_envoye_le' => 'datetime'];
@@ -49,7 +52,7 @@ class Newsletter extends Model
 
     public function libelleStatut(): string
     {
-        return self::STATUTS[$this->statut] ?? $this->statut;
+        return self::STATUTS[$this->statut] ?? (string) $this->statut;
     }
 
     /** @return list<array<string, string>> */
