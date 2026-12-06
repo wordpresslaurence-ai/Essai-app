@@ -92,7 +92,8 @@ class Newsletter extends Component
         $jeton = Parametre::instance()->newsletter_jeton;
 
         return view('livewire.reglages.newsletter', [
-            'adresse' => filled($jeton) ? route('webhooks.newsletter', $jeton) : null,
+            // « adresseWebhook » : $adresse est déjà l'adresse postale (propriété du composant).
+            'adresseWebhook' => filled($jeton) ? route('webhooks.newsletter', $jeton) : null,
             'abonnes' => Contact::abonnesNewsletter()->count(),
             'desinscrits' => Contact::whereNotNull('newsletter_desinscrit_le')->count(),
             'recents' => Contact::abonnesNewsletter()->latest('newsletter_inscrit_le')->limit(8)->get(),

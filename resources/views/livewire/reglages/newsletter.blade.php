@@ -84,11 +84,11 @@
 
     <div class="lb-card mt-4" style="padding:18px;max-width:760px" x-data="{ copie: false }">
         <div class="lb-label">Formulaire du site (Kadence Blocks Pro)</div>
-        @if ($adresse)
+        @if ($adresseWebhook)
             <div class="flex flex-wrap items-center gap-2" style="margin-top:6px">
-                <code style="font-size:12px;word-break:break-all;flex:1;min-width:16rem">{{ $adresse }}</code>
+                <code style="font-size:12px;word-break:break-all;flex:1;min-width:16rem">{{ $adresseWebhook }}</code>
                 <button type="button" class="lb-btn lb-btn-ghost" style="padding:6px 12px;font-size:12.5px"
-                        x-on:click="navigator.clipboard.writeText(@js($adresse)); copie = true; setTimeout(() => copie = false, 2000)">
+                        x-on:click="navigator.clipboard.writeText(@js($adresseWebhook)); copie = true; setTimeout(() => copie = false, 2000)">
                     <span x-show="!copie">Copier</span><span x-show="copie" x-cloak>Copié ✓</span>
                 </button>
             </div>
