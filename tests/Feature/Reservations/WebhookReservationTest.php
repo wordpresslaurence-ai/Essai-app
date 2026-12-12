@@ -255,10 +255,10 @@ it('reprend le numéro de GSM où qu’il soit dans la réservation', function (
 })->with([
     'champ phone' => [['booking' => ['phone' => '+32 470 12 34 56']], '+32 470 12 34 56'],
     'question « GSM »' => [['booking' => ['custom_fields' => [['label' => 'GSM', 'value' => '0470 11 22 33']]]], '0470 11 22 33'],
-    'clé gsm' => [['booking' => ['meta' => ['gsm' => '0475/12.34.56']]]], '0475/12.34.56'],
-    'rendez-vous par téléphone' => [['booking' => ['location_details' => ['type' => 'phone_guest', 'description' => '+33 6 12 34 56 78']]]], '+33 6 12 34 56 78'],
-    'pas de numéro' => [['booking' => ['start_time' => '2026-12-13 09:30:00', 'start_date' => '2026-12-13', 'id' => 100]]], null],
-    'Telegram ignoré' => [['booking' => ['telegram' => '0470112233']]], null],
+    'clé gsm' => [['booking' => ['meta' => ['gsm' => '0475/12.34.56']]], '0475/12.34.56'],
+    'rendez-vous par téléphone' => [['booking' => ['location_details' => ['type' => 'phone_guest', 'description' => '+33 6 12 34 56 78']]], '+33 6 12 34 56 78'],
+    'pas de numéro' => [['booking' => ['start_time' => '2026-12-13 09:30:00', 'start_date' => '2026-12-13', 'id' => 100]], null],
+    'Telegram ignoré' => [['booking' => ['telegram' => '0470112233']], null],
 ]);
 
 it('crée la fiche avec son GSM, et complète les fiches déjà créées sans numéro', function () {
