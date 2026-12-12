@@ -71,7 +71,7 @@ it('crée un lot avec les contacts filtrés qui peuvent recevoir un mail (30 au 
     expect($lot->lignes()->pluck('contact_id')->diff($ok->pluck('id')))->toBeEmpty();
 });
 
-it('rédige chaque mail comme sur la fiche, avec l’angle du contact, et le dépose dans les brouillons', function () {
+it('rédige chaque mail comme sur la fiche, avec l’angle donné pour le contact, et le dépose dans les brouillons', function () {
     $depot = depotLot();
     $pole = Pole::create(['nom' => 'Prana']);
     $offre = Categorie::create(['pole_id' => $pole->id, 'nom' => 'Journée aura', 'offre' => 'Journée aura et chakras']);
@@ -84,7 +84,8 @@ it('rédige chaque mail comme sur la fiche, avec l’angle du contact, et le dé
     $lignes = $lot->lignes;
 
     $page = Livewire::test(Lot::class, ['lot' => $lot])
-        ->assertSet('angles.'.$lignes[0]->id, 'salon bio')
+        ->assertSet('angles.'.$lignes[0]->id, '') // pas d'angle par défaut, même si la fiche en a un
+        ->set('angles.'.$lignes[0]->id, 'salon bio')
         ->set('angles.'.$lignes[1]->id, 'spécialiste du balayage')
         ->set('categorieId', (string) $offre->id)
         ->set('boiteId', (string) $boite->id)

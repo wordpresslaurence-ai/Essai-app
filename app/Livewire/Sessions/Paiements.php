@@ -97,7 +97,11 @@ class Paiements extends Component
             return;
         }
 
+        // Reste dû ; sans prix enregistré, un prix trouvé dans la session (notes, titre, offre).
         $reste = $inscription->resteDu();
+        if ($reste === null && ($detecte = $this->seance->prixDetecte()) !== null) {
+            $reste = max(0, round($detecte - $inscription->totalPaye(), 2));
+        }
 
         $this->fermerRappel();
         $this->ouverteId = $inscription->id;

@@ -18,6 +18,7 @@ class Parametre extends Model
         'anthropic_api_key',
         'anthropic_modele',
         'relance_delai_jours',
+        'relance_max',
         'lien_appel_visio',
         'lien_seance_decouverte',
         'lien_journee_aura',
@@ -43,6 +44,7 @@ class Parametre extends Model
     /** Valeurs par défaut au niveau du modèle (reflétées dès la création). */
     protected $attributes = [
         'relance_delai_jours' => 5,
+        'relance_max' => 3,
     ];
 
     protected function casts(): array
@@ -53,6 +55,7 @@ class Parametre extends Model
             'telegram_jeton' => 'encrypted',
             'telegram_branchement' => 'integer',
             'relance_delai_jours' => 'integer',
+            'relance_max' => 'integer',
             'derniere_synchro_at' => 'datetime',
         ];
     }

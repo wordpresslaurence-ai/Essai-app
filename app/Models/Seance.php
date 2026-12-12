@@ -146,6 +146,26 @@ class Seance extends Model
     }
 
     /** Prix attendu par participant : celui de la session, sinon celui de sa catégorie. */
+    /**
+     * Prix à proposer par défaut pour un paiement : le prix de la session ou de sa
+     * catégorie, sinon un montant en euros écrit dans les notes, le titre ou l'offre
+     * de la catégorie (« 90 € », « 142,50 euros »). Null si aucun n'est trouvé.
+     */
+    public function prixDetecte(): ?float
+    {
+        if (($prix = $this->prixApplique()) !== null) {
+            return $prix;
+        }
+
+        foreach ([$this->notes, $this->titre, $this->categorie?->offre] as $texte) {
+            if (filled($texte) && preg_match('/(\d{1,5}(?:[.,]\d{1,2})?)\s?(?:€|eur\b|euros?\b)/iu', (string) $texte, $m)) {
+                return (float) str_replace(',', '.', $m[1]);
+            }
+        }
+
+        return null;
+    }
+
     public function prixApplique(): ?float
     {
         if ($this->prix !== null) {

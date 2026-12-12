@@ -210,3 +210,18 @@ it('ouvre les pages paiements et avis depuis la fiche de session', function () {
     $this->get(route('sessions.paiements', $stage))->assertOk()->assertSee('reste à recevoir');
     $this->get(route('sessions.avis', $stage))->assertOk()->assertSee('Demande d\'avis', false);
 });
+
+it('propose par défaut un prix trouvé dans la session quand aucun prix n’est enregistré', function () {
+    $this->actingAs(App\Models\User::factory()->create());
+    $seance = App\Models\Seance::create(['titre' => 'Aura & Chakra', 'notes' => 'Journée de 9h30 à 17h · 90 € par personne', 'capacite' => 10]);
+    $ins = $seance->inscrire(App\Models\Contact::factory()->create());
+
+    expect($seance->prixDetecte())->toBe(90.0);
+
+    Livewire\Livewire::test(App\Livewire\Sessions\Paiements::class, ['seance' => $seance])
+        ->call('ouvrir', $ins->id)
+        ->assertSet('montant', '90');
+
+    $seance->update(['prix' => 85]);
+    expect($seance->fresh()->prixDetecte())->toBe(85.0);
+});

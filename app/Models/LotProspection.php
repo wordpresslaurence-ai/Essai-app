@@ -52,8 +52,8 @@ class LotProspection extends Model
     }
 
     /**
-     * Crée un lot avec ces contacts (dans cet ordre), l'angle de chacun repris de
-     * sa fiche, et la boîte du pôle de l'offre proposée par défaut.
+     * Crée un lot avec ces contacts (dans cet ordre), sans angle (Laurence le donne
+     * si elle veut), et la boîte du pôle de l'offre proposée par défaut.
      *
      * @param  list<int>  $contactIds
      */
@@ -72,7 +72,7 @@ class LotProspection extends Model
         $contacts = Contact::whereIn('id', $contactIds)->get()->keyBy('id');
         foreach (array_values($contactIds) as $position => $id) {
             if ($c = $contacts->get($id)) {
-                $lot->lignes()->create(['contact_id' => $c->id, 'position' => $position, 'angle' => $c->angle_contact]);
+                $lot->lignes()->create(['contact_id' => $c->id, 'position' => $position, 'angle' => null]);
             }
         }
 

@@ -285,9 +285,13 @@
                     <div class="mt lb-truncate">{{ $ligne['libelle'] }}</div>
                 </a>
                 <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex:none">
-                    @if ($ligne['envois'] >= 2)
-                        <span class="lb-tag" style="{{ $ligne['envois'] >= 3 ? 'background:var(--terra-tint);color:var(--terra)' : 'background:var(--gold-tint);color:var(--accent)' }}"
-                              title="{{ $ligne['envois'] }} messages envoyés sans réponse{{ $ligne['envois'] >= 3 ? ' : peut-être le moment de lâcher prise' : '' }}">{{ $ligne['envois'] }} envois sans réponse</span>
+                    @if ($ligne['relances'] >= 1)
+                        <span class="lb-tag" style="{{ $ligne['relances'] + 1 >= $relanceMax ? 'background:var(--terra-tint);color:var(--terra)' : 'background:var(--gold-tint);color:var(--accent)' }}"
+                              title="{{ $ligne['envois'] }} messages envoyés sans réponse (premier mail compris)">
+                            Déjà relancé {{ $ligne['relances'] }} fois{{ $ligne['relances'] + 1 >= $relanceMax ? ' · dernière relance' : '' }}
+                        </span>
+                    @else
+                        <span class="lb-tag" style="background:var(--mint-tint);color:var(--mint-deep)" title="Seul le premier mail est parti">1re relance à faire</span>
                     @endif
                     <span class="lb-muted" style="font-size:12px;white-space:nowrap">{{ $ligne['date']?->translatedFormat('d/m/Y') }}</span>
                     @php $cid = $ligne['contact']->id; @endphp
@@ -415,6 +419,26 @@
             <div class="lb-placeholder">Rien à relancer pour l'instant.</div>
         @endforelse
     </div>
+
+    {{-- Relancés le nombre maximum de fois, toujours sans réponse --}}
+    @if ($sansReponse->isNotEmpty())
+        <details class="mt-6">
+            <summary class="lb-h3" style="font-size:17px;cursor:pointer">Sans réponse après {{ $relanceMax }} relance(s) <span class="lb-tag" style="background:var(--surface);color:var(--text-muted)">{{ $sansReponse->count() }}</span></summary>
+            <p class="lb-muted" style="font-size:12.5px;margin-top:4px">Ils ne sont plus proposés dans « À relancer ». Ils y reviennent d'eux-mêmes s'ils répondent. « ✓ Terminée » les retire d'ici.</p>
+            <div class="lb-people mt-2">
+                @foreach ($sansReponse as $ligne)
+                    <div class="lb-prow" wire:key="sr-{{ $ligne['contact']->id }}">
+                        <a href="{{ route('contacts.fiche', $ligne['contact']) }}" wire:navigate style="min-width:0;flex:1;text-decoration:none;color:inherit">
+                            <div class="nm lb-truncate">{{ $ligne['contact']->nomComplet() }}</div>
+                            <div class="mt lb-truncate">{{ $ligne['libelle'] }} · relancé {{ $ligne['relances'] }} fois</div>
+                        </a>
+                        <span class="lb-muted" style="font-size:12px;white-space:nowrap">{{ $ligne['date']?->translatedFormat('d/m/Y') }}</span>
+                        <button type="button" wire:click="terminerConversation({{ $ligne['contact']->id }})" class="lb-btn lb-btn-ghost" style="padding:6px 11px;font-size:12px;white-space:nowrap">✓ Terminée</button>
+                    </div>
+                @endforeach
+            </div>
+        </details>
+    @endif
 
     {{-- Opportunités qui stagnent (règle : étape inchangée depuis 21 j) --}}
     <div id="stagnantes" class="flex flex-wrap items-center justify-between gap-2 mt-6" style="scroll-margin-top:16px">

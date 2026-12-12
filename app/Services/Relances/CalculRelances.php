@@ -26,10 +26,14 @@ class CalculRelances
     /** Mémoïsation : le calcul (lourd) n'est fait qu'une fois par instance. */
     private ?Collection $lignesCache = null;
 
-    public function __construct(?int $delaiJours = null, ?int $poleId = null)
+    /** Relances au plus : au-delà, le contact passe dans « sans réponse » (plus proposé). */
+    private int $relanceMax;
+
+    public function __construct(?int $delaiJours = null, ?int $poleId = null, ?int $relanceMax = null)
     {
         $this->delaiJours = $delaiJours ?? Parametre::instance()->relance_delai_jours ?? 5;
         $this->poleId = $poleId;
+        $this->relanceMax = $relanceMax ?? Parametre::instance()->relance_max ?? 3;
     }
 
     /**
@@ -56,8 +60,31 @@ class CalculRelances
 
         return $this->lignes()
             ->filter(fn ($l) => ! $l['entrant'] && $l['date'] !== null && $l['date']->lessThan($limite)
-                && ! $l['contact']->ne_plus_contacter)
+                && ! $l['contact']->ne_plus_contacter
+                && $l['relances'] < $this->relanceMax)
             ->values();
+    }
+
+    /**
+     * Relancés le nombre maximum de fois, toujours sans réponse : plus proposés dans
+     * « À relancer » (pour ne pas relancer sans fin), mais gardés sous les yeux.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function sansReponse(): Collection
+    {
+        $limite = Carbon::now()->subDays($this->delaiJours);
+
+        return $this->lignes()
+            ->filter(fn ($l) => ! $l['entrant'] && $l['date'] !== null && $l['date']->lessThan($limite)
+                && ! $l['contact']->ne_plus_contacter
+                && $l['relances'] >= $this->relanceMax)
+            ->values();
+    }
+
+    public function relanceMax(): int
+    {
+        return $this->relanceMax;
     }
 
     /**
@@ -66,7 +93,8 @@ class CalculRelances
      *  - dernier : le dernier e-mail (null si aucun) ;
      *  - entrant : le contact a écrit en dernier ;
      *  - date, libelle : date et résumé du dernier échange ;
-     *  - envois : nombre de messages envoyés depuis sa dernière réponse (relances comprises).
+     *  - envois : nombre de messages envoyés depuis sa dernière réponse (relances comprises) ;
+     *  - relances : relances déjà faites (envois moins le premier message).
      *
      * @return Collection<int, array<string, mixed>>
      */
@@ -115,6 +143,7 @@ class CalculRelances
             'date' => $envoiPlusRecent ? $dernierEnvoi->envoye_le : $dernierMail?->date_email,
             'libelle' => $envoiPlusRecent ? $dernierEnvoi->resume() : ($dernierMail->objet ?: '(sans objet)'),
             'envois' => $entrant ? 0 : $envois,
+            'relances' => $entrant ? 0 : max(0, $envois - 1),
         ];
     }
 }

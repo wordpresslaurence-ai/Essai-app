@@ -324,3 +324,29 @@ it('prépare un mail de relance et le dépose dans la boîte d’où est parti l
     expect($depot->appels[0]['boite']->id)->toBe($boite->id);
     expect($depot->appels[0]['destinataire'])->toBe('thomas@exemple.be');
 });
+
+it('indique combien de fois un contact a déjà été relancé, et le retire après le maximum', function () {
+    App\Models\Parametre::instance()->update(['relance_max' => 2]);
+
+    $une = App\Models\Contact::factory()->create(['nom' => 'Une', 'prenom' => 'Anne']);
+    emailBrief($une, Email::DIRECTION_SORTANT, Carbon::now()->subDays(10)->toDateString());
+
+    $deux = App\Models\Contact::factory()->create(['nom' => 'Deux', 'prenom' => 'Bea']);
+    emailBrief($deux, Email::DIRECTION_SORTANT, Carbon::now()->subDays(20)->toDateString());
+    emailBrief($deux, Email::DIRECTION_SORTANT, Carbon::now()->subDays(10)->toDateString()); // 1re relance
+
+    $trois = App\Models\Contact::factory()->create(['nom' => 'Trois', 'prenom' => 'Cléo']);
+    emailBrief($trois, Email::DIRECTION_SORTANT, Carbon::now()->subDays(30)->toDateString());
+    emailBrief($trois, Email::DIRECTION_SORTANT, Carbon::now()->subDays(20)->toDateString());
+    emailBrief($trois, Email::DIRECTION_SORTANT, Carbon::now()->subDays(10)->toDateString()); // 2 relances = le maximum
+
+    $calc = new App\Services\Relances\CalculRelances;
+    expect($calc->aRelancer()->pluck('contact.id')->all())->toEqualCanonicalizing([$deux->id, $une->id]);
+    expect($calc->sansReponse()->pluck('contact.id')->all())->toBe([$trois->id]);
+
+    Livewire::test(Brief::class)
+        ->assertSee('1re relance à faire')
+        ->assertSee('Déjà relancé 1 fois · dernière relance')
+        ->assertSee('Sans réponse après 2 relance(s)')
+        ->assertSee('relancé 2 fois');
+});

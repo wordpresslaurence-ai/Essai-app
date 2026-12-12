@@ -535,6 +535,8 @@ class Brief extends Component
         return view('livewire.assistant.brief', [
             'reponsesDues' => $calc->reponsesDues(),
             'aRelancer' => $calc->aRelancer(),
+            'sansReponse' => $calc->sansReponse(),
+            'relanceMax' => $calc->relanceMax(),
             'digest' => $this->digest($calc, $stagnantes->count()),
             'dejaRepondre' => $dejaRepondre,
             'dejaRelancer' => $dejaRelancer,

@@ -110,6 +110,10 @@
                     <input id="relance_delai_jours" type="number" min="1" max="365"
                            wire:model="relance_delai_jours" class="lb-field">
                     @error('relance_delai_jours') <p class="lb-error">{{ $message }}</p> @enderror
+                    <label for="relance_max" class="lb-label" style="margin-top:12px">Relances au plus</label>
+                    <input id="relance_max" type="number" min="1" max="20" wire:model="relance_max" class="lb-field">
+                    @error('relance_max') <p class="lb-error">{{ $message }}</p> @enderror
+                    <p class="lb-muted" style="font-size:12px;margin-top:6px">Au-delà, le contact sort de « À relancer » et passe dans « Sans réponse ».</p>
                 </div>
             </div>
             <div class="mt-5">

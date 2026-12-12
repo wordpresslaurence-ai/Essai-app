@@ -24,6 +24,8 @@ class Assistant extends Component
 
     public int $relance_delai_jours = 5;
 
+    public int $relance_max = 3;
+
     public ?string $lien_appel_visio = null;
 
     public ?string $lien_seance_decouverte = null;
@@ -58,6 +60,7 @@ class Assistant extends Component
 
         $this->anthropic_modele = $p->anthropic_modele;
         $this->relance_delai_jours = $p->relance_delai_jours ?? 5;
+        $this->relance_max = $p->relance_max ?? 3;
 
         // Pré-remplissage des liens (valeurs connues) si vides
         $this->lien_appel_visio = $p->lien_appel_visio
@@ -82,6 +85,7 @@ class Assistant extends Component
         $donnees = $this->validate([
             'anthropic_modele' => ['nullable', 'string', 'max:100'],
             'relance_delai_jours' => ['required', 'integer', 'min:1', 'max:365'],
+            'relance_max' => ['required', 'integer', 'min:1', 'max:20'],
             'lien_appel_visio' => ['nullable', 'url', 'max:255'],
             'lien_seance_decouverte' => ['nullable', 'url', 'max:255'],
             'lien_journee_aura' => ['nullable', 'url', 'max:255'],
@@ -100,6 +104,7 @@ class Assistant extends Component
 
         $p->anthropic_modele = $donnees['anthropic_modele'];
         $p->relance_delai_jours = $donnees['relance_delai_jours'];
+        $p->relance_max = $donnees['relance_max'];
         $p->lien_appel_visio = $donnees['lien_appel_visio'];
         $p->lien_seance_decouverte = $donnees['lien_seance_decouverte'];
         $p->lien_journee_aura = $donnees['lien_journee_aura'];
