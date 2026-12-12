@@ -218,7 +218,7 @@ it('propose par défaut un prix trouvé dans la session quand aucun prix n’est
 
     expect($seance->prixDetecte())->toBe(90.0);
 
-    Livewire\Livewire::test(App\Livewire\Sessions\Paiements::class, ['seance' => $seance])
+    Livewire::test(App\Livewire\Sessions\Paiements::class, ['seance' => $seance])
         ->call('ouvrir', $ins->id)
         ->assertSet('montant', '90');
 
