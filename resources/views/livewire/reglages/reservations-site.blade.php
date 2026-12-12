@@ -48,6 +48,12 @@
 
     {{-- Journal --}}
     <h3 class="lb-h3 mt-7" style="font-size:18px">Dernières réservations reçues</h3>
+    @if ($rattachables->isNotEmpty())
+        <div class="lb-alert mt-3 flex flex-wrap items-center justify-between gap-3" style="background:var(--gold-tint);color:var(--ink);max-width:760px">
+            <span>{{ $rattachables->count() }} réservation(s) notée(s) en rendez-vous ont maintenant leur session (créée après la réservation).</span>
+            <button type="button" wire:click="rattacherTout" class="lb-btn lb-btn-primary" style="padding:7px 13px;font-size:12.5px">Les inscrire à leur session</button>
+        </div>
+    @endif
     <div class="lb-people mt-3" style="max-width:760px">
         @forelse ($recues as $r)
             @php
@@ -67,6 +73,10 @@
                     </div>
                     @if ($r->contact)
                         <a href="{{ route('contacts.fiche', $r->contact) }}" class="lb-btn lb-btn-ghost" style="padding:7px 13px;font-size:12.5px" wire:navigate>Fiche</a>
+                    @endif
+                    @if ($rattachables->has($r->id))
+                        <button type="button" wire:click="rattacher({{ $r->id }})" class="lb-btn lb-btn-primary" style="padding:7px 13px;font-size:12.5px"
+                                title="Inscrire à « {{ $rattachables[$r->id]->titre }} »">Inscrire à la session</button>
                     @endif
                     <button type="button" wire:click="basculerDetail({{ $r->id }})" class="lb-btn lb-btn-ghost" style="padding:7px 13px;font-size:12.5px">
                         {{ $detailId === $r->id ? 'Masquer' : 'Détail' }}

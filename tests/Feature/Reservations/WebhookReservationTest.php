@@ -179,3 +179,49 @@ it('supprime une réservation et ce qu’elle avait créé, en gardant le contac
     expect(Activite::where('contact_id', $contact->id)->pluck('id')->all())->toBe([$autre->id]); // la tâche manuelle reste
     expect(Contact::find($contact->id))->not->toBeNull();
 });
+
+it('inscrit après coup à leur session les réservations reçues avant sa création', function () {
+    $this->actingAs(User::factory()->create());
+    $titre = 'Nettoyage Aura & Chakras';
+
+    // Deux réservations le 24/01 avant que la session existe : notées en rendez-vous.
+    $this->postJson(adresseWebhook(), reservationSite(['start_time' => '2027-01-24 08:00:00'], $titre))->assertOk();
+    $this->postJson(adresseWebhook(), reservationSite(['start_time' => '2027-01-24 08:00:00', 'id' => 101, 'first_name' => 'Muriel', 'last_name' => 'Lejeune', 'email' => 'muriel@exemple.be'], $titre))->assertOk();
+    expect(ReservationRecue::where('statut', ReservationRecue::STATUT_RDV)->count())->toBe(2);
+    expect(Activite::where('titre', 'Rendez-vous réservé : '.$titre)->count())->toBe(2);
+
+    // La session est créée ensuite : la fiche de la session propose de les inscrire.
+    $seance = Seance::create(['titre' => 'Aura & Chakra', 'date_debut' => '2027-01-24 09:00:00', 'capacite' => 10]);
+
+    Livewire::test(App\Livewire\Sessions\Fiche::class, ['seance' => $seance])
+        ->assertSee('2 réservation(s) du site pour ce jour')
+        ->assertSee('Muriel Lejeune')
+        ->call('rattacherReservations')
+        ->assertSee('2 réservation(s) du site inscrite(s) à cette session')
+        ->assertDontSee('du site pour ce jour, reçue(s)');
+
+    expect($seance->inscriptions()->where('statut', Inscription::STATUT_CONFIRME)->count())->toBe(2);
+    expect(Activite::where('titre', 'Rendez-vous réservé : '.$titre)->count())->toBe(0);
+    expect(ReservationRecue::where('statut', ReservationRecue::STATUT_INSCRIT)->where('seance_id', $seance->id)->count())->toBe(2);
+});
+
+it('propose aussi de les inscrire depuis la page des réservations', function () {
+    $this->actingAs(User::factory()->create());
+    $this->postJson(adresseWebhook(), reservationSite(['start_time' => '2027-01-24 08:00:00'], 'Nettoyage Aura & Chakras'))->assertOk();
+    $ligne = ReservationRecue::sole();
+
+    Livewire::test(ReservationsSite::class)
+        ->assertDontSee('Inscrire à la session')
+        ->call('rattacher', $ligne->id)
+        ->assertSee('Aucune session ce jour-là');
+
+    $seance = Seance::create(['titre' => 'Aura & Chakra', 'date_debut' => '2027-01-24 09:00:00']);
+    Livewire::test(ReservationsSite::class)
+        ->assertSee('Les inscrire à leur session')
+        ->assertSee('Inscrire à la session')
+        ->call('rattacherTout')
+        ->assertSee('1 réservation(s) rattachée(s) à leur session');
+
+    expect($ligne->fresh()->statut)->toBe(ReservationRecue::STATUT_INSCRIT);
+    expect($seance->inscriptions()->count())->toBe(1);
+});

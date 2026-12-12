@@ -79,6 +79,17 @@ class Fiche extends Component
         session()->flash('message', 'Inscription retirée.');
     }
 
+    /** Inscrit les réservations reçues pour ce jour avant la création de la session. */
+    public function rattacherReservations(): void
+    {
+        $service = app(\App\Services\Reservations\TraitementReservation::class);
+        $n = 0;
+        foreach ($service->rattachables($this->seance) as $l) {
+            $n += $service->rattacher($l['ligne'], $this->seance->id) ? 1 : 0;
+        }
+        session()->flash('message', $n.' réservation(s) du site inscrite(s) à cette session.');
+    }
+
     public function render(): View
     {
         $this->seance->load(['categorie.pole', 'inscriptions.contact', 'lieuContact']);
@@ -100,6 +111,7 @@ class Fiche extends Component
         return view('livewire.sessions.fiche', [
             'confirmes' => $confirmes,
             'enAttente' => $enAttente,
+            'reservationsEnAttente' => app(\App\Services\Reservations\TraitementReservation::class)->rattachables($this->seance),
             'derniersWhatsapp' => Contact::derniersWhatsapp($confirmes->concat($enAttente)->pluck('contact_id')),
             'contactsDispo' => $contactsDispo,
             'dates' => $this->seance->dates()->get(),

@@ -101,6 +101,17 @@
         <p class="lb-muted" style="font-size:12.5px;margin-top:6px">La session est complète : les nouvelles inscriptions iront en liste d'attente.</p>
     @endif
 
+    {{-- Réservations du site reçues avant la création de la session --}}
+    @if ($reservationsEnAttente->isNotEmpty())
+        <div class="lb-alert mt-6 flex flex-wrap items-center justify-between gap-3" style="background:var(--gold-tint);color:var(--ink)">
+            <span>
+                {{ $reservationsEnAttente->count() }} réservation(s) du site pour ce jour, reçue(s) avant la création de la session :
+                {{ $reservationsEnAttente->map(fn ($l) => $l['ligne']->contact?->nomComplet())->filter()->join(', ') }}.
+            </span>
+            <button type="button" wire:click="rattacherReservations" class="lb-btn lb-btn-primary" style="padding:7px 13px;font-size:12.5px">Les inscrire</button>
+        </div>
+    @endif
+
     {{-- Confirmés --}}
     <h3 class="lb-h3 mt-6" style="font-size:18px">Confirmés</h3>
     <div class="lb-people mt-3">

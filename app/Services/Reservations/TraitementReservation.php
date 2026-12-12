@@ -47,8 +47,7 @@ class TraitementReservation
 
         $contact = $this->contact($email, $donnees);
         $debut = $this->debut($donnees);
-        $titre = trim((string) ($this->valeurDans($donnees['calendar_event'] ?? null, ['title'])
-            ?? $this->trouver($donnees, 'titre'))) ?: 'Réservation';
+        $titre = $this->titre($donnees);
         $annulation = (bool) preg_match('/cancel|reject|annul/i', (string) $this->trouver($donnees, 'statut'));
 
         $seance = $this->seance($seanceForcee, $debut, $titre);
@@ -72,6 +71,78 @@ class TraitementReservation
         }
 
         return $this->rendezVous($contact, $titre, $debut, $donnees);
+    }
+
+    /**
+     * Une réservation notée en « rendez-vous » parce que la session n'existait pas
+     * encore : on inscrit la personne à la session (celle donnée, sinon celle du même
+     * jour), on retire le rendez-vous créé, et la ligne du journal passe en « inscrit ».
+     */
+    public function rattacher(ReservationRecue $ligne, ?int $seanceId = null): ?Seance
+    {
+        $contact = $ligne->contact;
+        if ($ligne->statut !== ReservationRecue::STATUT_RDV || ! $contact) {
+            return null;
+        }
+
+        $donnees = json_decode((string) $ligne->contenu, true) ?: [];
+        $debut = $this->debut($donnees);
+        $titre = $this->titre($donnees);
+        $seance = $seanceId ? Seance::find($seanceId) : $this->seance(null, $debut, $titre);
+        if (! $seance) {
+            return null;
+        }
+
+        $dejaInscrit = $seance->inscriptions()->where('contact_id', $contact->id)
+            ->whereIn('statut', [Inscription::STATUT_CONFIRME, Inscription::STATUT_ATTENTE])->exists();
+        if (! $dejaInscrit) {
+            $inscription = $seance->inscrire($contact);
+            Activite::create([
+                'titre' => 'Inscription via le site : '.$seance->titre,
+                'type' => Activite::TYPE_NOTE,
+                'contact_id' => $contact->id,
+                'terminee_at' => now(),
+                'notes' => 'Réservation reçue avant la création de la session, rattachée ensuite'
+                    .($inscription->estConfirme() ? '.' : ' (liste d’attente : session complète).'),
+            ]);
+        }
+
+        Activite::where('contact_id', $contact->id)->where('titre', 'Rendez-vous réservé : '.$titre)
+            ->when($debut, fn ($q) => $q->where('echeance', $debut->format('Y-m-d H:i:s')))
+            ->delete();
+
+        $ligne->update([
+            'statut' => ReservationRecue::STATUT_INSCRIT,
+            'seance_id' => $seance->id,
+            'resume' => mb_substr($contact->nomComplet().' inscrit(e) à « '.$seance->titre.' » (réservation reçue avant la session, rattachée ensuite).', 0, 250),
+        ]);
+
+        return $seance;
+    }
+
+    /**
+     * Réservations en « rendez-vous » dont le créneau tombe le jour d'une session.
+     *
+     * @return \Illuminate\Support\Collection<int, array{ligne: ReservationRecue, seance: Seance}>
+     */
+    public function rattachables(?Seance $seulement = null): \Illuminate\Support\Collection
+    {
+        return ReservationRecue::with('contact')->where('statut', ReservationRecue::STATUT_RDV)->whereNotNull('contact_id')
+            ->orderBy('id')->get()
+            ->map(function (ReservationRecue $ligne) {
+                $donnees = json_decode((string) $ligne->contenu, true) ?: [];
+
+                return ['ligne' => $ligne, 'seance' => $this->seance(null, $this->debut($donnees), $this->titre($donnees))];
+            })
+            ->filter(fn ($l) => $l['seance'] !== null && (! $seulement || $l['seance']->is($seulement)))
+            ->values();
+    }
+
+    /** @param  array<string, mixed>  $donnees */
+    private function titre(array $donnees): string
+    {
+        return trim((string) ($this->valeurDans($donnees['calendar_event'] ?? null, ['title'])
+            ?? $this->trouver($donnees, 'titre'))) ?: 'Réservation';
     }
 
     // --- Contact -------------------------------------------------------------

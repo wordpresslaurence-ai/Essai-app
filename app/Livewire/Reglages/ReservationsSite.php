@@ -27,6 +27,24 @@ class ReservationsSite extends Component
         session()->flash('message', 'Nouvelle adresse créée. Colle-la dans FluentBooking.');
     }
 
+    /** Inscrit à la session du même jour les réservations reçues avant sa création. */
+    public function rattacherTout(): void
+    {
+        $service = app(\App\Services\Reservations\TraitementReservation::class);
+        $n = 0;
+        foreach ($service->rattachables() as $l) {
+            $n += $service->rattacher($l['ligne'], $l['seance']->id) ? 1 : 0;
+        }
+        session()->flash('message', $n.' réservation(s) rattachée(s) à leur session.');
+    }
+
+    public function rattacher(int $id): void
+    {
+        $ligne = ReservationRecue::find($id);
+        $seance = $ligne ? app(\App\Services\Reservations\TraitementReservation::class)->rattacher($ligne) : null;
+        session()->flash('message', $seance ? 'Inscrit(e) à « '.$seance->titre.' ».' : 'Aucune session ce jour-là : crée-la d’abord dans Sessions.');
+    }
+
     public function basculerDetail(int $id): void
     {
         $this->detailId = $this->detailId === $id ? null : $id;
@@ -86,6 +104,8 @@ class ReservationsSite extends Component
         return view('livewire.reglages.reservations-site', [
             'adresse' => filled($jeton) ? route('webhooks.reservations', $jeton) : null,
             'recues' => ReservationRecue::with(['contact', 'seance'])->orderByDesc('id')->limit(30)->get(),
+            'rattachables' => app(\App\Services\Reservations\TraitementReservation::class)->rattachables()
+                ->mapWithKeys(fn ($l) => [$l['ligne']->id => $l['seance']]),
         ]);
     }
 }
