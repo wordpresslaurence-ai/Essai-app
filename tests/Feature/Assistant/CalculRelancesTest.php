@@ -96,3 +96,19 @@ it('ma réponse (sortant) l’emporte sur un reçu de même date (départage par
     expect($calc->reponsesDues())->toHaveCount(0);
     expect($calc->aRelancer())->toHaveCount(0); // et l'envoi est récent
 });
+
+it('ne propose pas de relance par mail quand l’adresse ne fonctionne pas', function () {
+    $c = Contact::factory()->create(['email' => 'perdu@domaine-inexistant.be']);
+    dernierEmail($c, Email::DIRECTION_SORTANT, Carbon::now()->subDays(10)->toDateString());
+    expect((new CalculRelances(5))->aRelancer())->toHaveCount(1);
+
+    $c->forceFill(['email_invalide_le' => now(), 'email_invalide_raison' => 'Domaine inexistant'])->save();
+    $calc = new CalculRelances(5, null, 0); // même au-delà du maximum : ni à relancer, ni « sans réponse »
+    expect($calc->aRelancer())->toHaveCount(0);
+    expect($calc->sansReponse())->toHaveCount(0);
+    expect((new CalculRelances(5))->aRelancer())->toHaveCount(0);
+
+    // Une adresse corrigée redevient relançable.
+    $c->update(['email' => 'trouve@exemple.be']);
+    expect((new CalculRelances(5))->aRelancer())->toHaveCount(1);
+});

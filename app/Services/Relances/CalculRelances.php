@@ -60,7 +60,7 @@ class CalculRelances
 
         return $this->lignes()
             ->filter(fn ($l) => ! $l['entrant'] && $l['date'] !== null && $l['date']->lessThan($limite)
-                && ! $l['contact']->ne_plus_contacter
+                && $this->relancable($l)
                 && $l['relances'] < $this->relanceMax)
             ->values();
     }
@@ -77,9 +77,20 @@ class CalculRelances
 
         return $this->lignes()
             ->filter(fn ($l) => ! $l['entrant'] && $l['date'] !== null && $l['date']->lessThan($limite)
-                && ! $l['contact']->ne_plus_contacter
+                && $this->relancable($l)
                 && $l['relances'] >= $this->relanceMax)
             ->values();
+    }
+
+    /**
+     * Pas de relance pour qui ne veut plus être contacté, ni par mail quand son
+     * adresse ne fonctionne pas (avis de non-remise, domaine inexistant) : la
+     * relance n'arriverait pas. Un échange noté à la main (WhatsApp…) reste relançable.
+     */
+    private function relancable(array $l): bool
+    {
+        return ! $l['contact']->ne_plus_contacter
+            && ! ($l['par_mail'] && $l['contact']->emailInvalide());
     }
 
     public function relanceMax(): int
@@ -92,6 +103,7 @@ class CalculRelances
      *  - contact ;
      *  - dernier : le dernier e-mail (null si aucun) ;
      *  - entrant : le contact a écrit en dernier ;
+     *  - par_mail : le dernier échange est un e-mail (pas un envoi noté à la main) ;
      *  - date, libelle : date et résumé du dernier échange ;
      *  - envois : nombre de messages envoyés depuis sa dernière réponse (relances comprises) ;
      *  - relances : relances déjà faites (envois moins le premier message).
@@ -140,6 +152,7 @@ class CalculRelances
             'contact' => $c,
             'dernier' => $dernierMail,
             'entrant' => (bool) $entrant,
+            'par_mail' => ! $envoiPlusRecent,
             'date' => $envoiPlusRecent ? $dernierEnvoi->envoye_le : $dernierMail?->date_email,
             'libelle' => $envoiPlusRecent ? $dernierEnvoi->resume() : ($dernierMail->objet ?: '(sans objet)'),
             'envois' => $entrant ? 0 : $envois,

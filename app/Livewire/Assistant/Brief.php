@@ -272,6 +272,9 @@ class Brief extends Component
     public function preparerMailRelance(int $contactId): void
     {
         $this->ouvrirRelance($contactId, 'mail', function (Contact $contact) {
+            if ($contact->emailInvalide()) {
+                throw new \RuntimeException('L’adresse e-mail de ce contact ne fonctionne pas : pas de relance par mail. Corrige l’adresse sur sa fiche.');
+            }
             $r = app(AssistantIA::class)->redigerMailRelance($contact);
             $this->mailObjet = $r->objet;
             $this->mailCorps = $contact->avecDesinscription($r->corps);
@@ -303,7 +306,7 @@ class Brief extends Component
         $this->reset('relanceErreur', 'brouillonDepose');
 
         $contact = $this->relanceContactId ? Contact::find($this->relanceContactId) : null;
-        if (! $contact || blank($contact->email) || $this->mailCorps === null) {
+        if (! $contact || blank($contact->email) || $this->mailCorps === null || $contact->emailInvalide()) {
             return;
         }
 
