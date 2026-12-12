@@ -20,6 +20,12 @@ class ReservationsSite extends Component
 {
     public ?int $detailId = null;
 
+    /** À l'ouverture : complète le téléphone des contacts dont la réservation en contenait un. */
+    public function mount(): void
+    {
+        app(\App\Services\Reservations\TraitementReservation::class)->completerTelephones();
+    }
+
     /** Crée l'adresse, ou la remplace (l'ancienne cesse alors de fonctionner). */
     public function generer(): void
     {

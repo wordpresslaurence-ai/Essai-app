@@ -164,6 +164,98 @@ class TraitementReservation
 
     // --- Contact -------------------------------------------------------------
 
+    /**
+     * Numéro de téléphone de la réservation, où qu'il soit : champ « phone » du
+     * formulaire, question personnalisée (« GSM », « Téléphone », « Mobile »,
+     * « WhatsApp »…, avec son libellé), ou lieu du rendez-vous par téléphone.
+     * Seule une valeur qui ressemble à un numéro (8 chiffres au moins) est gardée.
+     *
+     * @param  array<string, mixed>  $donnees
+     */
+    public function telephone(array $donnees): ?string
+    {
+        $candidat = trim((string) $this->trouver($donnees, 'telephone'));
+        if (self::estUnNumero($candidat)) {
+            return $candidat;
+        }
+
+        foreach (self::valeursAvecCle($donnees) as [$cle, $valeur]) {
+            $cle = mb_strtolower(\Illuminate\Support\Str::ascii($cle));
+            if (preg_match('/phone|(^|[^a-z])tel([^a-z]|$)|telephone|gsm|mobile|portable|whatsapp|cell|numero/', $cle)
+                && ! str_contains($cle, 'telegram') && self::estUnNumero($valeur)) {
+                return $valeur;
+            }
+        }
+
+        return null;
+    }
+
+    private static function estUnNumero(string $valeur): bool
+    {
+        $chiffres = preg_replace('/\D+/', '', $valeur) ?? '';
+
+        return strlen($chiffres) >= 8 && strlen($chiffres) <= 15
+            && preg_match('/^[\d\s+().\/-]+$/', $valeur) === 1;
+    }
+
+    /**
+     * Toutes les valeurs simples avec leur nom (chemin complet), en reprenant le
+     * libellé des questions de formulaire (« {label: GSM, value: 0470…} »).
+     *
+     * @param  array<mixed>  $donnees
+     * @return list<array{0: string, 1: string}>
+     */
+    private static function valeursAvecCle(array $donnees, string $prefixe = '', int $niveau = 0): array
+    {
+        if ($niveau > 5) {
+            return [];
+        }
+
+        $paires = [];
+        foreach ($donnees as $cle => $valeur) {
+            $nom = trim($prefixe.' '.$cle);
+            if (is_array($valeur)) {
+                foreach (['label', 'name', 'title', 'type'] as $champLibelle) {
+                    if (isset($valeur[$champLibelle]) && is_scalar($valeur[$champLibelle])) {
+                        foreach (['value', 'description', 'answer'] as $champValeur) {
+                            if (isset($valeur[$champValeur]) && is_scalar($valeur[$champValeur])) {
+                                $paires[] = [$nom.' '.$valeur[$champLibelle], trim((string) $valeur[$champValeur])];
+                            }
+                        }
+                    }
+                }
+                array_push($paires, ...self::valeursAvecCle($valeur, $nom, $niveau + 1));
+            } elseif (is_scalar($valeur)) {
+                $paires[] = [$nom, trim((string) $valeur)];
+            }
+        }
+
+        return $paires;
+    }
+
+    /**
+     * Complète le téléphone des contacts créés par une réservation déjà reçue,
+     * quand leur fiche n'en a pas encore. Retourne le nombre de fiches complétées.
+     */
+    public function completerTelephones(): int
+    {
+        $n = 0;
+        ReservationRecue::with('contact')->whereNotNull('contact_id')->orderBy('id')->get()
+            ->each(function (ReservationRecue $ligne) use (&$n) {
+                $contact = $ligne->contact;
+                if (! $contact || filled($contact->telephone)) {
+                    return;
+                }
+                $telephone = $this->telephone(json_decode((string) $ligne->contenu, true) ?: []);
+                if ($telephone !== null) {
+                    $contact->update(['telephone' => $telephone]);
+                    $n++;
+                }
+            });
+
+        return $n;
+    }
+
     /** Retrouve le contact par son e-mail (principal ou secondaire), sinon le crée. */
     private function contact(string $email, array $donnees): Contact
     {
@@ -176,7 +268,7 @@ class TraitementReservation
             $nom = $morceaux[1] ?? '';
         }
 
-        $telephone = trim((string) $this->trouver($donnees, 'telephone'));
+        $telephone = $this->telephone($donnees) ?? '';
 
         $contact = Contact::query()
             ->whereRaw('LOWER(email) = ?', [$email])
