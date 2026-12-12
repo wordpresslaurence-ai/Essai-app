@@ -225,3 +225,27 @@ it('propose aussi de les inscrire depuis la page des réservations', function ()
     expect($ligne->fresh()->statut)->toBe(ReservationRecue::STATUT_INSCRIT);
     expect($seance->inscriptions()->count())->toBe(1);
 });
+
+it('ajoute l’étiquette « client » et la catégorie de la session à la personne inscrite via le site', function () {
+    $pole = App\Models\Pole::create(['nom' => 'Prana']);
+    $aura = App\Models\Categorie::create(['pole_id' => $pole->id, 'nom' => 'Journée aura & chakras']);
+    $coiffeurs = App\Models\Categorie::create(['pole_id' => $pole->id, 'nom' => 'Coiffeurs']);
+    $existante = App\Models\Etiquette::create(['nom' => 'Client']);
+    $marie = Contact::factory()->create(['email' => 'marie.durand@exemple.be', 'categorie_id' => $coiffeurs->id]);
+    $seance = Seance::create(['titre' => 'Aura & Chakra', 'date_debut' => '2026-12-13 10:30:00', 'categorie_id' => $aura->id]);
+
+    $this->postJson(adresseWebhook(), reservationSite())->assertOk();
+
+    $marie->refresh();
+    expect($marie->etiquettes->pluck('id')->all())->toBe([$existante->id]); // l'étiquette existante, pas une nouvelle
+    expect($marie->categorie_id)->toBe($aura->id);
+    expect(App\Models\Etiquette::count())->toBe(1);
+
+    // Une session sans catégorie : l'étiquette est créée, la catégorie de la fiche ne change pas.
+    $existante->delete();
+    Seance::create(['titre' => 'Séance découverte', 'date_debut' => '2026-12-20 10:30:00']);
+    $this->postJson(adresseWebhook(), reservationSite(['start_time' => '2026-12-20 09:30:00', 'id' => 200, 'email' => 'paul@exemple.be', 'first_name' => 'Paul']))->assertOk();
+    $paul = Contact::where('email', 'paul@exemple.be')->sole();
+    expect($paul->etiquettes->pluck('nom')->all())->toBe(['client']);
+    expect($paul->categorie_id)->toBeNull();
+});

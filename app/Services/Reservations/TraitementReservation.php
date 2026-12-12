@@ -4,6 +4,7 @@ namespace App\Services\Reservations;
 
 use App\Models\Activite;
 use App\Models\Contact;
+use App\Models\Etiquette;
 use App\Models\Inscription;
 use App\Models\ReservationRecue;
 use App\Models\Seance;
@@ -95,6 +96,7 @@ class TraitementReservation
 
         $dejaInscrit = $seance->inscriptions()->where('contact_id', $contact->id)
             ->whereIn('statut', [Inscription::STATUT_CONFIRME, Inscription::STATUT_ATTENTE])->exists();
+        $this->marquerClient($contact, $seance);
         if (! $dejaInscrit) {
             $inscription = $seance->inscrire($contact);
             Activite::create([
@@ -136,6 +138,21 @@ class TraitementReservation
             })
             ->filter(fn ($l) => $l['seance'] !== null && (! $seulement || $l['seance']->is($seulement)))
             ->values();
+    }
+
+    /**
+     * Inscrit(e) via le site : étiquette « client » (créée au besoin, ou celle qui
+     * existe déjà sous ce nom), et catégorie de la session sur sa fiche.
+     */
+    private function marquerClient(Contact $contact, Seance $seance): void
+    {
+        $etiquette = Etiquette::whereRaw('LOWER(nom) IN (?, ?)', ['client', 'clients'])->orderBy('id')->first()
+            ?? Etiquette::create(['nom' => 'client']);
+        $contact->etiquettes()->syncWithoutDetaching([$etiquette->id]);
+
+        if ($seance->categorie_id && $contact->categorie_id !== $seance->categorie_id) {
+            $contact->update(['categorie_id' => $seance->categorie_id]);
+        }
     }
 
     /** @param  array<string, mixed>  $donnees */
@@ -235,6 +252,7 @@ class TraitementReservation
             ->exists();
 
         $inscription = $seance->inscrire($contact);
+        $this->marquerClient($contact, $seance);
 
         if (! $dejaInscrit) {
             Activite::create([
