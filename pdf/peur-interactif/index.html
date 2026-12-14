@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3 conseils pour se libérer de la peur — cahier interactif</title>
+<meta name="theme-color" content="#2f3a2c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2b2b2b; --soft:#6b6b6b; --paper:#ffffff; --band:#111;
+    --green:#3f4a35; --sun:#e8a46a; --line:#e7e2da; --bg:#f6f2ec;
+    --serif:"Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --script:"Great Vibes", "Snell Roundhand", cursive;
+    --sans:"Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:var(--serif); color:var(--ink); font-size:19px; line-height:1.6;
+    background:#9aa59a url("img/lac.jpg") center/cover fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{content:"";position:fixed;inset:0;background:rgba(246,242,236,.25);pointer-events:none}
+
+  /* ---------- barre du haut ---------- */
+  .top{
+    position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+    padding:10px 14px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);font-family:var(--sans);font-size:14px;
+  }
+  .top .brand{font-family:var(--script);font-size:26px;line-height:1;color:var(--green);margin-right:auto;cursor:pointer}
+  .progress{display:flex;gap:5px}
+  .progress i{width:22px;height:4px;border-radius:2px;background:var(--line)}
+  .progress i.on{background:var(--green)}
+  .iconbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+  .iconbtn:hover{border-color:var(--green)}
+  .sos{background:var(--green);color:#fff;border-color:var(--green)}
+  .short{display:none}
+  @media (max-width:560px){
+    .progress{display:none}.top .brand{font-size:22px}.iconbtn{padding:6px 10px;font-size:13px}
+    .long{display:none}.short{display:inline}
+  }
+
+  /* ---------- écrans ---------- */
+  main{position:relative;padding:28px 14px 120px}
+  .screen{display:none;max-width:640px;margin:0 auto;animation:fade .5s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{background:var(--paper);border-radius:var(--r);padding:34px 30px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+  @media (max-width:520px){.card{padding:26px 20px}}
+  .script-title{font-family:var(--script);font-weight:400;font-size:54px;line-height:1.1;text-align:center;margin:0 0 10px;color:#222}
+  .band{display:table;margin:0 auto 26px;background:var(--band);color:#fff;font-family:var(--serif);letter-spacing:.18em;font-size:15px;padding:4px 18px}
+  h2{font-family:var(--serif);font-weight:600;font-size:23px;line-height:1.3;margin:0 0 12px}
+  h2 .num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;font-size:18px;margin-right:8px;vertical-align:middle}
+  .label{text-decoration:underline;font-weight:500}
+  p{margin:0 0 14px}
+  .quote{font-style:italic;font-size:21px}
+  .foot{text-align:center;font-family:var(--sans);font-size:12px;letter-spacing:.2em;color:var(--soft);margin-top:26px}
+  .disclaimer{font-style:italic;font-size:15px;line-height:1.5;color:#444;border-top:1px solid var(--line);padding-top:12px;margin-top:20px}
+
+  /* couverture */
+  .cover{
+    min-height:calc(100vh - 160px);display:grid;place-items:center;border-radius:var(--r);
+    background:url("img/couverture.jpg") center/cover;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:24px;
+  }
+  .cover-box{background:rgba(255,255,255,.94);padding:34px 28px 26px;text-align:center;max-width:420px}
+  .cover-box h1{font-family:var(--serif);font-weight:400;font-size:40px;line-height:1.1;margin:0 0 14px;color:var(--green)}
+  .cover-box .band{margin-bottom:20px;font-size:14px;letter-spacing:.06em}
+  .cover-actions{display:grid;gap:10px;margin-top:8px}
+
+  /* boutons */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--sans);font-size:16px;
+    padding:13px 22px;border-radius:999px;border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer;transition:.2s}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.ghost{background:transparent;color:var(--green)}
+  .btn.small{padding:8px 14px;font-size:14px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .nav{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  /* zone d'exercice */
+  .exercise{background:#f7f4ef;border:1px solid var(--line);border-radius:12px;padding:20px;margin:18px 0}
+  .exercise h3{font-family:var(--sans);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 12px}
+  textarea,input[type=text]{width:100%;font-family:var(--serif);font-size:20px;border:1px solid #d8d2c8;border-radius:10px;padding:12px 14px;background:#fff;color:var(--ink);resize:vertical}
+  textarea:focus,input:focus{outline:2px solid var(--sun);border-color:transparent}
+  .saved{font-family:var(--sans);font-size:13px;color:var(--green);min-height:18px;margin-top:6px}
+
+  /* curseur de ressenti */
+  .scale{display:flex;align-items:center;gap:12px;font-family:var(--sans);font-size:14px}
+  .scale input{flex:1;accent-color:var(--green)}
+  .scale output{font-family:var(--serif);font-size:30px;width:40px;text-align:center;color:var(--green)}
+
+  /* respiration */
+  .breath{display:grid;place-items:center;padding:12px 0 4px}
+  .orb-wrap{position:relative;width:240px;height:240px;display:grid;place-items:center}
+  .orb{width:110px;height:110px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffe2c4,var(--sun) 55%,#c9814a);
+    box-shadow:0 0 0 0 rgba(232,164,106,.45);transition:transform 4s ease-in-out, box-shadow 4s ease-in-out}
+  .orb.in{transform:scale(2)}
+  .orb.out{transform:scale(1)}
+  .orb.out.hum{animation:hum .18s linear infinite}
+  @keyframes hum{0%,100%{box-shadow:0 0 0 6px rgba(232,164,106,.25)}50%{box-shadow:0 0 0 12px rgba(232,164,106,.12)}}
+  .phase{position:absolute;font-family:var(--serif);font-size:26px;color:#3b2a1d;text-align:center;pointer-events:none}
+  .count{font-family:var(--sans);font-size:14px;color:var(--soft);margin:10px 0}
+  .settings{display:grid;gap:10px;font-family:var(--sans);font-size:14px;width:100%;margin-top:8px}
+  .settings label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .settings input[type=range]{flex:1;accent-color:var(--green)}
+  .settings b{min-width:52px;text-align:right}
+
+  details{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+  summary{cursor:pointer;font-family:var(--sans);font-size:15px;color:var(--green);font-weight:700}
+  details p{margin-top:10px}
+
+  /* question */
+  .ask{text-align:center;padding:16px 6px}
+  .ask .big{font-size:30px;line-height:1.3;font-style:italic;margin:6px 0 16px}
+  .ask .wait{font-family:var(--sans);font-size:14px;color:var(--soft);letter-spacing:.05em}
+  .dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin:0 3px;opacity:.25;animation:dot 1.8s infinite}
+  .dots span:nth-child(2){animation-delay:.3s}.dots span:nth-child(3){animation-delay:.6s}
+  @keyframes dot{50%{opacity:1}}
+  .answer{margin-top:16px;text-align:left}
+
+  /* Lynn */
+  .bio{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:start}
+  .bio img{width:150px;height:150px;border-radius:50%;object-fit:cover}
+  @media (max-width:520px){.bio{grid-template-columns:1fr;justify-items:center;text-align:left}}
+  .sign{font-family:var(--script);font-size:44px;color:#222;line-height:1}
+
+  /* carnet (panneau) */
+  .panel{position:fixed;inset:0;z-index:40;display:none;background:rgba(0,0,0,.35)}
+  .panel.open{display:block}
+  .panel .sheet{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);background:#fff;padding:22px;overflow:auto;box-shadow:-10px 0 30px rgba(0,0,0,.2)}
+  .entry{border-bottom:1px solid var(--line);padding:10px 0}
+  .entry small{display:block;font-family:var(--sans);font-size:12px;color:var(--soft)}
+  .empty{color:var(--soft);font-style:italic}
+
+  /* mode « voir ce qui est ajouté » (pour la présentation) */
+  .ajout-tag{display:none}
+  body.show-ajouts .ajout{outline:2px dashed #c97a3a;outline-offset:6px;border-radius:6px;position:relative}
+  body.show-ajouts .ajout-tag{display:inline-block;font-family:var(--sans);font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:#c97a3a;color:#fff;padding:2px 8px;border-radius:4px;margin-bottom:8px}
+  .demo-toggle{position:fixed;left:14px;bottom:14px;z-index:30;font-family:var(--sans);font-size:13px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:999px;padding:8px 14px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .demo-toggle input{accent-color:#c97a3a}
+
+  .toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#222;color:#fff;font-family:var(--sans);font-size:14px;padding:10px 16px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+
+  @media (prefers-reduced-motion:reduce){
+    .screen{animation:none}.orb{transition-duration:.01s!important}.orb.out.hum{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <span class="brand" data-go="0" title="Retour à la couverture">Lynn Wachman</span>
+  <div class="progress" aria-hidden="true"></div>
+  <button class="iconbtn" id="openJournal">Carnet</button>
+  <button class="iconbtn sos" data-sos><span class="long">J'ai peur maintenant</span><span class="short">J'ai peur</span></button>
+</header>
+
+<main>
+
+<!-- 0 · COUVERTURE -->
+<section class="screen active" data-step="0">
+  <div class="cover">
+    <div class="cover-box">
+      <h1>3 conseils pour se libérer de la peur</h1>
+      <span class="band">Un cahier d'exercices guidés</span>
+      <div class="cover-actions">
+        <button class="btn" data-go="1">Commencer le cahier</button>
+        <button class="btn ghost ajout" data-sos><span class="ajout-tag">Ajout</span> J'ai peur maintenant · 2 min</button>
+      </div>
+      <div class="foot">© 2022 | lynnwachman.com</div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 · INTRODUCTION -->
+<section class="screen" data-step="1">
+  <div class="card">
+    <h1 class="script-title">3 Techniques</h1>
+    <span class="band">Se libérer de la peur</span>
+
+    <p>La peur est ancrée dans notre câblage biologique en tant que mécanisme de survie face à un danger réel. Cela fonctionnait bien autrefois, mais c’est un système obsolète. Aujourd'hui, ce mécanisme est déclenché inutilement tout au long de la journée, parfois sans même nous en rendre compte. En conséquence, nous générons de nombreux "chocs de peur" quotidiens, qui s'accumulent, enflamment nos émotions et se stockent dans les "tiroirs" de notre corps.</p>
+    <p>La peur ne procure pas de bien-être et peut être une source de souffrance profonde pour beaucoup d'entre nous.</p>
+    <p>Elle peut nous emmener dans des endroits où nous sommes les plus vulnérables, que ce soit physiquement, mentalement, émotionnellement ou spirituellement. Elle crée des déséquilibres sans que nous en ayons nécessairement conscience, ni sachions comment y remédier.</p>
+    <p>Dans ma pratique, j'ai exploré et partagé de nombreuses techniques pour surmonter la douleur, la souffrance, la peur, le stress et l'anxiété.</p>
+
+    <div class="exercise ajout">
+      <span class="ajout-tag">Ajout · facultatif</span>
+      <h3>Avant de commencer</h3>
+      <p style="font-size:17px">Où en est votre peur en ce moment&nbsp;?</p>
+      <div class="scale">
+        <span>0</span><input type="range" min="0" max="10" value="5" id="before" aria-label="Niveau de peur avant, de 0 à 10"><span>10</span>
+        <output id="beforeOut">5</output>
+      </div>
+    </div>
+
+    <div class="nav"><button class="btn ghost" data-go="0">Retour</button><button class="btn" data-go="2">Voir les 3 techniques</button></div>
+    <div class="foot">© 2022 | lynnwachman.com</div>
+  </div>
+</section>
+
+<!-- 2 · GRATITUDE -->
+<section class="screen" data-step="2">
+  <div class="card">
+    <p>Voici mes 3 meilleures astuces pour gérer la peur lorsqu'elle se manifeste.</p>
+    <h2><span class="num">1</span>La gratitude annule presque instantanément la peur</h2>
+    <p class="label">Technique :</p>
+    <p>Choisissez une chose pour laquelle vous êtes reconnaissant et qui «résonne» profondément en vous.</p>
+    <p class="quote">«Je suis reconnaissant pour…»</p>
+    <p>Vous remarquerez un véritable changement de la peur à l’appréciation. C’est assez remarquable à observer.</p>
+
+    <div class="exercise ajout">
+      <span class="ajout-tag">Ajout · espace d'écriture</span>
+      <h3>À vous</h3>
+      <label for="gratitude" class="quote" style="display:block;margin-bottom:8px">Je suis reconnaissant pour…</label>
+      <textarea id="gratitude" rows="2" placeholder="…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn small" id="saveGratitude">Garder dans mon carnet</button>
+      </div>
+      <div class="saved" id="gratitudeSaved" aria-live="polite"></div>
+    </div>
+
+    <div class="nav"><button class="btn ghost" data-go="1">Retour</button><button class="btn" data-go="3">Technique 2</button></div>
+    <div class="foot">© 2022 | lynnwachman.com</div>
+  </div>
+</section>
+
+<!-- 3 · RESPIRATION DE L'ABEILLE -->
+<section class="screen" data-step="3">
+  <div class="card">
+    <h2><span class="num">2</span>Faites la "respiration de l'abeille" pour effacer la peur</h2>
+    <p>Nous respirons toute la journée, heureusement, alors pourquoi ne pas utiliser la respiration pour vous aider à surmonter vos peurs ?</p>
+    <p class="label">Technique :</p>
+    <p>Inspirez par le nez, fermez la bouche et faites un son « Mmmmm » en expirant par le nez.</p>
+    <p>Répétez pendant 5 à 10 respirations ou aussi souvent que souhaité.</p>
+
+    <div class="exercise ajout" id="beeBox">
+      <span class="ajout-tag">Ajout · guide animé</span>
+      <h3>Respirez avec le cercle</h3>
+      <div class="breath">
+        <div class="orb-wrap">
+          <div class="orb" id="orb"></div>
+          <div class="phase" id="phase" aria-live="polite">Prêt·e&nbsp;?</div>
+        </div>
+        <div class="count" id="count">&nbsp;</div>
+        <div class="row" style="justify-content:center">
+          <button class="btn" id="beeStart">Commencer</button>
+          <button class="btn ghost" id="beeStop" hidden>Arrêter</button>
+        </div>
+        <div class="settings">
+          <label>Respirations <input type="range" id="nBreaths" min="5" max="10" value="5"><b id="nBreathsOut">5</b></label>
+          <label>Inspiration <input type="range" id="tIn" min="2" max="8" value="4"><b id="tInOut">4 s</b></label>
+          <label>Expiration « Mmmmm » <input type="range" id="tOut" min="3" max="12" value="6"><b id="tOutOut">6 s</b></label>
+          <label style="justify-content:flex-start;gap:8px"><input type="checkbox" id="sound"> Bourdonnement sonore doux pendant l'expiration</label>
+        </div>
+      </div>
+    </div>
+
+    <details>
+      <summary>Pourquoi ça marche</summary>
+      <p>La respiration est une porte d'entrée pour réinitialiser le système nerveux central, passant d'une réponse de lutte/fuite ou de paralysie (système nerveux sympathique), aussi connu comme le générateur de peur, à un état de détente (système nerveux parasympathique), qui dissipe les peurs. Elle fait partie de votre « matériel » et vous y avez accès.</p>
+      <p>J'ai souvent utilisé cette technique de respiration ancienne en attendant des résultats de tests. C’est incroyable de voir comment cet acte simple de « fredonner » efface le signal de peur.</p>
+    </details>
+
+    <div class="nav"><button class="btn ghost" data-go="2">Retour</button><button class="btn" data-go="4">Technique 3</button></div>
+    <div class="foot">© 2022 | lynnwachman.com</div>
+  </div>
+</section>
+
+<!-- 4 · LA QUESTION -->
+<section class="screen" data-step="4">
+  <div class="card">
+    <h2><span class="num">3</span>Posez cette question simple pour une réinitialisation rapide</h2>
+    <p>Lorsque vous vous sentez effrayé ou en état de panique, posez-vous cette simple question pour vous ancrer dans le présent et retrouver un sentiment de bien-être.</p>
+    <p class="label">Technique :</p>
+
+    <div class="exercise ask">
+      <p class="big">Demandez-vous : « Est-ce que je vais bien à cet instant précis ? »</p>
+      <p class="wait">Attendez que la réponse se manifeste.</p>
+      <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="row ajout" style="justify-content:center;margin-top:18px">
+        <span class="ajout-tag" style="width:100%">Ajout · réponse</span>
+        <button class="btn" id="yes">Oui</button>
+        <button class="btn ghost" id="notyet">Pas encore</button>
+      </div>
+      <div class="answer" id="answerYes" hidden>
+        <p>Lorsque votre réponse est « oui », ce message vous maintient dans le présent, et la peur se dissipe. La peur vous propulse dans le futur ; elle emprunte des expériences passées et vous plonge dans une tourmente de possibles résultats futurs qui ne sont que des imaginaires, non réels.</p>
+      </div>
+      <div class="answer ajout" id="answerNo" hidden>
+        <span class="ajout-tag">Ajout · sécurité</span>
+        <p>Prenez votre temps. Vous pouvez revenir à la respiration de l'abeille, puis vous reposer la question.</p>
+        <p style="font-size:16px">Si la peur reste intense ou si vous vous sentez en danger, contactez un professionnel de santé ou les services d'urgence.</p>
+        <button class="btn small ghost" data-go="3">Revenir à la respiration</button>
+      </div>
+    </div>
+
+    <div class="nav"><button class="btn ghost" data-go="3">Retour</button><button class="btn" data-go="5">Pour conclure</button></div>
+    <div class="foot">© 2022 | lynnwachman.com</div>
+  </div>
+</section>
+
+<!-- 5 · CONCLUSION -->
+<section class="screen" data-step="5">
+  <div class="card">
+    <p>Ces techniques simples ont le même effet que d’allumer une lumière lorsque vous êtes dans l’obscurité totale.</p>
+    <p>Elles apaisent l’esprit paniqué, non pas en le domptant ou en le conquérant.</p>
+    <p>Il n'y a aucune résistance.</p>
+    <p>Elles sont intemporelles et efficaces comme des réinitialisations discrètes.</p>
+
+    <div class="exercise ajout" id="afterBox">
+      <span class="ajout-tag">Ajout · facultatif</span>
+      <h3>Et maintenant&nbsp;?</h3>
+      <div class="scale">
+        <span>0</span><input type="range" min="0" max="10" value="5" id="after" aria-label="Niveau de peur après, de 0 à 10"><span>10</span>
+        <output id="afterOut">5</output>
+      </div>
+      <p class="saved" id="delta" style="font-size:15px"></p>
+    </div>
+
+    <p>Essayez-les. Partagez-les avec vos proches et amis, et je vous invite à partager vos expériences avec moi.</p>
+
+    <div class="exercise ajout">
+      <span class="ajout-tag">Ajout · espace d'écriture</span>
+      <h3>Mon expérience</h3>
+      <textarea id="experience" rows="3" placeholder="Ce que j'ai remarqué…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn small" id="saveExperience">Garder dans mon carnet</button>
+        <button class="btn small ghost" id="share">Partager avec un proche</button>
+      </div>
+      <div class="saved" id="experienceSaved" aria-live="polite"></div>
+    </div>
+
+    <p class="disclaimer">Ces informations ne se substituent pas aux soins médicaux professionnels, au traitement ou aux conseils. Tout le contenu ici est à des fins d'apprentissage uniquement. Partagez toujours vos stratégies et travaux avec votre équipe de soins de santé.</p>
+
+    <div class="nav"><button class="btn ghost" data-go="4">Retour</button><button class="btn" data-go="6">Une invitation</button></div>
+    <div class="foot">© 2022 | lynnwachman.com</div>
+  </div>
+</section>
+
+<!-- 6 · LYNN -->
+<section class="screen" data-step="6">
+  <div class="card">
+    <h1 class="script-title">Lynn Wachman</h1>
+    <span class="band">Une invitation à nous connecter</span>
+    <div class="bio">
+      <img src="img/lynn.jpg" alt="Portrait de Lynn Wachman">
+      <p>Lynn Wachman est une praticienne ayurvédique expérimentée avec 25 ans d'expérience en tant qu'infirmière, aidant ses clients à se libérer des stress physiques, mentaux et émotionnels qui impactent leur bien-être et leur santé. Lynn crée un espace sûr pour vous aider à identifier, explorer et découvrir la source de votre déséquilibre, tout en faisant le pont entre les modèles de santé occidentaux et orientaux pour offrir une solution optimale.</p>
+    </div>
+    <p style="margin-top:18px">Si vous avez des questions, n'hésitez pas à m'envoyer un courriel ou à me contacter via mon site internet: <a href="https://www.lynnwachman.com/" target="_blank" rel="noopener">https://www.lynnwachman.com/</a></p>
+    <p>J'ai hâte de pouvoir échanger avec vous.</p>
+    <p>Prenez soin de vous,</p>
+    <p class="sign">Lynn</p>
+    <div class="nav"><button class="btn ghost" data-go="5">Retour</button><button class="btn" data-go="0">Revenir au début</button></div>
+    <div class="foot">© 2022 | lynnwachman.com</div>
+  </div>
+</section>
+
+<!-- 7 · MODE « J'AI PEUR MAINTENANT » -->
+<section class="screen ajout" data-step="sos">
+  <div class="card">
+    <span class="ajout-tag">Ajout · parcours express (texte original, même ordre)</span>
+    <div id="sos1">
+      <h2><span class="num">1</span>La gratitude</h2>
+      <p>Choisissez une chose pour laquelle vous êtes reconnaissant et qui «résonne» profondément en vous.</p>
+      <p class="quote">«Je suis reconnaissant pour…»</p>
+      <input type="text" id="sosGratitude" placeholder="(facultatif) écrivez-la ici">
+      <div class="nav"><button class="btn ghost" data-go="0">Quitter</button><button class="btn" id="sosTo2">C'est fait</button></div>
+    </div>
+    <div id="sos2" hidden>
+      <h2><span class="num">2</span>La respiration de l'abeille</h2>
+      <p>Inspirez par le nez, fermez la bouche et faites un son « Mmmmm » en expirant par le nez.</p>
+      <div class="breath">
+        <div class="orb-wrap"><div class="orb" id="sosOrb"></div><div class="phase" id="sosPhase" aria-live="polite"></div></div>
+        <div class="count" id="sosCount">&nbsp;</div>
+      </div>
+      <div class="nav"><button class="btn ghost" data-go="0">Quitter</button><button class="btn" id="sosTo3">Continuer</button></div>
+    </div>
+    <div id="sos3" hidden>
+      <h2><span class="num">3</span>La question</h2>
+      <div class="ask">
+        <p class="big">« Est-ce que je vais bien à cet instant précis ? »</p>
+        <p class="wait">Attendez que la réponse se manifeste.</p>
+        <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+      <p>Ces techniques simples ont le même effet que d’allumer une lumière lorsque vous êtes dans l’obscurité totale.</p>
+      <p class="disclaimer">Ces informations ne se substituent pas aux soins médicaux professionnels, au traitement ou aux conseils. Tout le contenu ici est à des fins d'apprentissage uniquement. Partagez toujours vos stratégies et travaux avec votre équipe de soins de santé.</p>
+      <div class="nav"><button class="btn ghost" data-go="3">Refaire la respiration</button><button class="btn" data-go="0">Terminer</button></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- carnet -->
+<div class="panel" id="journal" role="dialog" aria-modal="true" aria-labelledby="journalTitle">
+  <div class="sheet">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="journalTitle" style="margin:0">Mon carnet</h2>
+      <button class="iconbtn" id="closeJournal">Fermer</button>
+    </div>
+    <p style="font-family:var(--sans);font-size:13px;color:var(--soft)">Gardé uniquement sur cet appareil.</p>
+    <h3 style="font-family:var(--sans);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--green)">Je suis reconnaissant pour…</h3>
+    <div id="listGratitude"></div>
+    <h3 style="font-family:var(--sans);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin-top:22px">Mes expériences</h3>
+    <div id="listExperience"></div>
+    <button class="btn small ghost" id="clearJournal" style="margin-top:20px">Effacer mon carnet</button>
+  </div>
+</div>
+
+<label class="demo-toggle"><input type="checkbox" id="demo"> Voir ce qui est ajouté au texte original</label>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const steps = 7; // 0..6
+  const progress = $('.progress');
+  for (let i = 1; i < steps; i++) progress.appendChild(document.createElement('i'));
+
+  /* ---------- navigation ---------- */
+  function go(step) {
+    stopBee(); stopSosBee();
+    $$('.screen').forEach(s => s.classList.toggle('active', s.dataset.step === String(step)));
+    [...progress.children].forEach((b, i) => b.classList.toggle('on', typeof step === 'number' && i < step));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (step === 'sos') startSos();
+    if (step === 4) { $('#answerYes').hidden = true; $('#answerNo').hidden = true; }
+  }
+  document.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]'); if (g) go(Number(g.dataset.go));
+    if (e.target.closest('[data-sos]')) go('sos');
+  });
+
+  /* ---------- stockage local ---------- */
+  const KEY = 'lw-peur-carnet';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { g: [], e: [] }; } catch { return { g: [], e: [] }; } };
+  const save = d => localStorage.setItem(KEY, JSON.stringify(d));
+  const today = () => new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
+
+  function addEntry(kind, text, out) {
+    text = text.trim(); if (!text) return;
+    const d = load(); d[kind].unshift({ t: text, d: today() }); save(d);
+    if (out) out.textContent = 'Gardé dans votre carnet ✓';
+  }
+  $('#saveGratitude').onclick = () => { addEntry('g', $('#gratitude').value, $('#gratitudeSaved')); $('#gratitude').value = ''; };
+  $('#saveExperience').onclick = () => { addEntry('e', $('#experience').value, $('#experienceSaved')); };
+
+  function renderJournal() {
+    const d = load(), esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const list = arr => arr.length ? arr.map(x => `<div class="entry">${esc(x.t)}<small>${x.d}</small></div>`).join('') : '<p class="empty">Rien pour l’instant.</p>';
+    $('#listGratitude').innerHTML = list(d.g); $('#listExperience').innerHTML = list(d.e);
+  }
+  $('#openJournal').onclick = () => { renderJournal(); $('#journal').classList.add('open'); };
+  $('#closeJournal').onclick = () => $('#journal').classList.remove('open');
+  $('#journal').onclick = e => { if (e.target.id === 'journal') $('#journal').classList.remove('open'); };
+  $('#clearJournal').onclick = () => { if (confirm('Effacer toutes les notes de ce carnet ?')) { save({ g: [], e: [] }); renderJournal(); } };
+
+  /* ---------- curseurs avant / après ---------- */
+  const bind = (inp, out, fmt = v => v) => { const f = () => $(out).textContent = fmt($(inp).value); $(inp).addEventListener('input', f); f(); };
+  bind('#before', '#beforeOut'); bind('#after', '#afterOut');
+  const delta = () => {
+    const d = $('#before').value - $('#after').value;
+    $('#delta').textContent = d > 0 ? `Votre peur est passée de ${$('#before').value} à ${$('#after').value}.` : '';
+  };
+  $('#after').addEventListener('input', delta);
+
+  /* ---------- partage ---------- */
+  $('#share').onclick = async () => {
+    const data = { title: '3 conseils pour se libérer de la peur', text: 'Trois techniques simples pour apaiser la peur, par Lynn Wachman.', url: location.href };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(location.href); toast('Lien copié'); }
+    } catch (_) {}
+  };
+
+  /* ---------- son de bourdonnement (Web Audio) ---------- */
+  let ctx, gain;
+  function humOn(seconds) {
+    if (!$('#sound').checked) return;
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination);
+    [130, 260].forEach((f, i) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = i ? .25 : 1; o.connect(g).connect(gain); o.start(); o.stop(ctx.currentTime + seconds + .2); });
+    const now = ctx.currentTime;
+    gain.gain.linearRampToValueAtTime(.08, now + .4);
+    gain.gain.setValueAtTime(.08, now + seconds - .5);
+    gain.gain.linearRampToValueAtTime(0, now + seconds);
+  }
+
+  /* ---------- moteur de respiration ---------- */
+  function breathe({ orb, phase, count, n, tIn, tOut, sound, onEnd }) {
+    let i = 0, timer, alive = true;
+    const step = () => {
+      if (!alive) return;
+      if (i >= n) { phase.textContent = 'Bravo'; orb.className = 'orb out'; count.textContent = `${n} respirations`; onEnd && onEnd(); return; }
+      i++; count.textContent = `Respiration ${i} sur ${n}`;
+      orb.style.transitionDuration = tIn + 's'; orb.className = 'orb in'; phase.textContent = 'Inspirez par le nez';
+      timer = setTimeout(() => {
+        if (!alive) return;
+        orb.style.transitionDuration = tOut + 's'; orb.className = 'orb out hum'; phase.textContent = 'Mmmmm…';
+        if (sound) humOn(tOut);
+        timer = setTimeout(step, tOut * 1000);
+      }, tIn * 1000);
+    };
+    step();
+    return () => { alive = false; clearTimeout(timer); orb.className = 'orb'; if (gain && ctx) gain.gain.cancelScheduledValues(ctx.currentTime), gain.gain.value = 0; };
+  }
+
+  bind('#nBreaths', '#nBreathsOut'); bind('#tIn', '#tInOut', v => v + ' s'); bind('#tOut', '#tOutOut', v => v + ' s');
+  let stopper = null;
+  function stopBee() { if (stopper) { stopper(); stopper = null; } $('#beeStart').hidden = false; $('#beeStop').hidden = true; $('#phase').textContent = 'Prêt·e ?'; $('#count').innerHTML = '&nbsp;'; }
+  $('#beeStart').onclick = () => {
+    $('#beeStart').hidden = true; $('#beeStop').hidden = false;
+    stopper = breathe({ orb: $('#orb'), phase: $('#phase'), count: $('#count'),
+      n: +$('#nBreaths').value, tIn: +$('#tIn').value, tOut: +$('#tOut').value, sound: $('#sound').checked,
+      onEnd: () => { stopper = null; $('#beeStart').hidden = false; $('#beeStart').textContent = 'Recommencer'; $('#beeStop').hidden = true; } });
+  };
+  $('#beeStop').onclick = stopBee;
+
+  /* ---------- question ---------- */
+  $('#yes').onclick = () => { $('#answerYes').hidden = false; $('#answerNo').hidden = true; };
+  $('#notyet').onclick = () => { $('#answerNo').hidden = false; $('#answerYes').hidden = true; };
+
+  /* ---------- parcours express ---------- */
+  let sosStopper = null;
+  function stopSosBee() { if (sosStopper) { sosStopper(); sosStopper = null; } }
+  function startSos() { $('#sos1').hidden = false; $('#sos2').hidden = true; $('#sos3').hidden = true; $('#sosGratitude').value = ''; }
+  $('#sosTo2').onclick = () => {
+    addEntry('g', $('#sosGratitude').value);
+    $('#sos1').hidden = true; $('#sos2').hidden = false;
+    sosStopper = breathe({ orb: $('#sosOrb'), phase: $('#sosPhase'), count: $('#sosCount'),
+      n: +$('#nBreaths').value, tIn: +$('#tIn').value, tOut: +$('#tOut').value, sound: $('#sound').checked });
+  };
+  $('#sosTo3').onclick = () => { stopSosBee(); $('#sos2').hidden = true; $('#sos3').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  /* ---------- mode présentation ---------- */
+  $('#demo').onchange = e => document.body.classList.toggle('show-ajouts', e.target.checked);
+  if (new URLSearchParams(location.search).has('ajouts')) { $('#demo').checked = true; document.body.classList.add('show-ajouts'); }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#journal').classList.remove('open'); });
+})();
+</script>
+</body>
+</html>
